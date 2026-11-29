@@ -1,0 +1,32 @@
+{
+  "name": "@quixotic_mnemonics/module-bard",
+  "version": "1.0.0",
+  "description": "Mirrors a member's roles to their live Discord presence, voice state and custom status.",
+  "license": "MIT",
+  "private": false,
+  "type": "module",
+  "files": [
+    "dist",
+    "assets",
+    "locales",
+    "manifest.json"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "main": "dist/src/index.js",
+  "types": "dist/src/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "manifest:validate": "node ./scripts/validate-manifest.mjs"
+  },
+  "dependencies": {
+    "@quixotic_mnemonics/swastik": "^0.1.0"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vitest": "^3.0.0"
+  }
+}

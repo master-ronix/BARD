@@ -1,0 +1,6 @@
+{
+  "bard.status.title": "BARD — role mapping",
+  "bard.status.disabled": "BARD is not configured for this server. Set at least one role with /bard-config.",
+  "bard.sync.title": "BARD — reconciliation complete",
+  "bard.noPermission": "You need Manage Roles or Administrator to use this."
+}
