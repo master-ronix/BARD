@@ -12,14 +12,12 @@
     "declaration": true,
     "sourceMap": true,
     "outDir": "dist",
-    "rootDir": ".",
+    "rootDir": "src",
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
-    "resolveJsonModule": true,
     "esModuleInterop": true
   },
   "include": [
-    "src/**/*.ts",
-    "manifest.json"
+    "src/**/*.ts"
   ]
 }

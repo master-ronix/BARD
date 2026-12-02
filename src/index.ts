@@ -9,7 +9,7 @@ import { bardStatusCommand } from './commands/bard-status.js';
 import { bardSyncCommand } from './commands/bard-sync.js';
 import { bardStatusPage } from './pages/bard-status.page.js';
 import { bardSyncPage } from './pages/bard-sync.page.js';
-import manifestJson from '../manifest.json' with { type: 'json' };
+import manifestJson from './manifest.generated.js';
 
 /**
  * The module object the loader consumes.

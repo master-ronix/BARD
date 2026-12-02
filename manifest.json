@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "Mirrors a member's roles to their live Discord presence, voice state and custom status.",
   "tier": "marketplace",
+  "devUsername": "master-ronix",
   "visibility": "public",
   "marketplaceCategory": "community",
   "intents": [

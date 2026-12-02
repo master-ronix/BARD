@@ -14,13 +14,14 @@
   "engines": {
     "node": ">=22"
   },
-  "main": "dist/src/index.js",
-  "types": "dist/src/index.d.ts",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "node scripts/gen-manifest.mjs && tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
-    "manifest:validate": "node ./scripts/validate-manifest.mjs"
+    "manifest:validate": "node ./vendor/check-module-contract.mjs manifest.json",
+    "prepack": "npm run build"
   },
   "dependencies": {
     "@quixotic_mnemonics/swastik": "^0.1.0"
