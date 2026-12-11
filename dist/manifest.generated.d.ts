@@ -1,6 +1,6 @@
 export declare const manifest: {
     readonly name: "bard";
-    readonly version: "1.1.0";
+    readonly version: "1.1.2";
     readonly description: "Mirrors a member's roles to their live Discord presence, voice state and custom status.";
     readonly tier: "marketplace";
     readonly devUsername: "master-ronix";

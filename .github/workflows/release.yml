@@ -20,6 +20,10 @@ jobs:
           set -euo pipefail
           count=$(ls -1 ./*.tgz | wc -l)
           if [ "$count" -ne 1 ]; then echo "expected exactly one .tgz, found $count:"; ls -1 ./*.tgz; exit 1; fi
+          # npm names the file from package.json, so a stale package.json version produces an asset whose
+          # NAME disagrees with its tag even when the manifest inside is correct. Check both.
+          want="${GITHUB_REF_NAME#v}"
+          case "$(basename ./*.tgz)" in *-"$want".tgz) ;; *) echo "asset name does not carry the tag version $want: $(basename ./*.tgz)"; exit 1 ;; esac
           node ./vendor/check-module-contract.mjs <(tar -xzOf ./*.tgz package/manifest.json) --tag "${GITHUB_REF_NAME}"
       - run: gh release create "${GITHUB_REF_NAME}" ./*.tgz --generate-notes
         env: { GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
