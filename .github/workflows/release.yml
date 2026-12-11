@@ -15,5 +15,11 @@ jobs:
       - run: npm run build
       - run: test -f dist/index.js
       - run: npm pack --pack-destination .
+      - name: one asset, and its version matches the tag
+        run: |
+          set -euo pipefail
+          count=$(ls -1 ./*.tgz | wc -l)
+          if [ "$count" -ne 1 ]; then echo "expected exactly one .tgz, found $count:"; ls -1 ./*.tgz; exit 1; fi
+          node ./vendor/check-module-contract.mjs <(tar -xzOf ./*.tgz package/manifest.json) --tag "${GITHUB_REF_NAME}"
       - run: gh release create "${GITHUB_REF_NAME}" ./*.tgz --generate-notes
         env: { GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
