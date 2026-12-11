@@ -50,11 +50,28 @@ silently doing nothing.
 
 ## Verified
 
-- 37 tests: the axis catalogue, game detection, config parsing (including junk input), toggling, role
-  assignment, and the keyword limits.
+- 49 tests: the axis catalogue, game detection, config parsing (including junk input), toggling, role
+  assignment, the keyword limits, the settings→mapping bridge, gateway payload reading, and the applier's
+  managed-role guard.
 - Typecheck against `@quixotic_mnemonics/swastik` under `strict`, `noUncheckedIndexedAccess` and
   `exactOptionalPropertyTypes`; `manifest.json` satisfies the module contract; the bundle loads with
-  3 commands, 3 pages and 6 component handlers.
+  3 commands, 3 pages, 6 component handlers and 4 gateway handlers.
 
-**Not verified:** no live guild was run. The gateway path from a Discord presence to the reconciler, and the
-role edits themselves, are unexercised — they need a running host.
+## The acting half
+
+Four gateway handlers reconcile a member on the events that can change their state:
+
+| event | why |
+|---|---|
+| `presenceUpdate` | playing, watching, streaming, listening, custom status |
+| `voiceStateUpdate` | joined or left a voice channel |
+| `guildMemberUpdate` | nickname or role edits, so a hand-granted managed role is re-evaluated |
+| `guildMemberAdd` | nothing else fires for a new member until they change state |
+
+Two rules keep this safe to run against every member: **only managed roles are removed**, so a role granted
+by hand is never touched, and **an empty delta makes no API calls**, so an idle guild costs nothing. Role
+edits pass through a token bucket (20 burst, 4/second) rather than a fixed sleep.
+
+**Not verified:** no live guild was run. `readLiveState` is tested against gateway-shaped payloads and
+`reconcileMember` against a fake member, but the real Discord round trip — and the role edits themselves —
+are unexercised. They need a running host.

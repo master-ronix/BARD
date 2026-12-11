@@ -6,6 +6,7 @@ import { stationPage } from './pages/station.page.js';
 import { gamingPage } from './pages/gaming.page.js';
 import { vanityPage } from './pages/vanity.page.js';
 import { bardComponents } from './components/bard.components.js';
+import { bardEvents } from './events/bard.events.js';
 import { captureWriter } from './station/writer.js';
 import manifestJson from './manifest.generated.js';
 /**
@@ -22,6 +23,7 @@ const bardModule = {
     commands: [stationCommand, gamingCommand, vanityCommand],
     pages: [stationPage, gamingPage, vanityPage],
     components: bardComponents,
+    events: bardEvents,
     onLoad: async (container) => {
         captureWriter(container);
     },
