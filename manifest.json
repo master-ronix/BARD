@@ -1,10 +1,16 @@
 {
   "name": "bard",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Mirrors a member's roles to their live Discord presence, voice state and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",
   "visibility": "public",
+  "ui": {
+    "displayName": "BARD",
+    "icon": "dumby_bard",
+    "iconAsset": "assets/icon.png",
+    "accent": "#F00070"
+  },
   "marketplaceCategory": "community",
   "intents": [
     "GuildPresences",

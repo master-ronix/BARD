@@ -1,10 +1,16 @@
 export declare const manifest: {
     readonly name: "bard";
-    readonly version: "1.0.0";
+    readonly version: "1.1.0";
     readonly description: "Mirrors a member's roles to their live Discord presence, voice state and custom status.";
     readonly tier: "marketplace";
     readonly devUsername: "master-ronix";
     readonly visibility: "public";
+    readonly ui: {
+        readonly displayName: "BARD";
+        readonly icon: "dumby_bard";
+        readonly iconAsset: "assets/icon.png";
+        readonly accent: "#F00070";
+    };
     readonly marketplaceCategory: "community";
     readonly intents: readonly ["GuildPresences", "GuildMembers", "GuildVoiceStates"];
     readonly partials: readonly [];
