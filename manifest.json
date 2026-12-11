@@ -1,6 +1,6 @@
 {
   "name": "bard",
-  "version": "1.1.2",
+  "version": "1.1.3",
   "description": "Mirrors a member's roles to their live Discord presence, voice state and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",
@@ -9,7 +9,7 @@
     "displayName": "BARD",
     "icon": "dumby_bard",
     "iconAsset": "assets/icon.png",
-    "accent": "#F00070"
+    "accent": "#F09010"
   },
   "marketplaceCategory": "community",
   "intents": [
