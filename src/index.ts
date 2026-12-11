@@ -11,6 +11,34 @@ import { bardEvents } from './events/bard.events.js';
 import { captureWriter } from './station/writer.js';
 import manifestJson from './manifest.generated.js';
 
+/**
+ * BARD — presence-driven role synchronisation.
+ *
+ * THE EXPORTS BELOW ARE NAMED ON PURPOSE, AND THE DEFAULT IS NOT WHAT LOADS THEM.
+ *
+ * The host imports this bundle and reads `pkg.commands`, `pkg.pages`, `pkg.components`, `pkg.events` and the
+ * lifecycle hooks off the module NAMESPACE — `swastik-loader.ts` copies each one by name and has no
+ * `default` fallback. A bundle that exports only `default` therefore loads as a manifest with nothing
+ * attached: `/station` was deployed, the install announced it, and every invocation answered
+ * UNKNOWN_COMMAND, because the registry had never received a command.
+ *
+ * So both shapes are exported: the named bindings the host reads, and a default for anything that imports
+ * the module as a value.
+ */
+export const manifest = manifestJson as unknown as ModuleManifest;
+export const commands: readonly CommandDeclaration[] = [stationCommand, gamingCommand, vanityCommand];
+export const pages: readonly ModulePage[] = [stationPage, gamingPage, vanityPage];
+export const components = bardComponents;
+export const events = bardEvents;
+
+/**
+ * Captured once, because a command handler and a component handler receive no container. Without this the
+ * panels would render and every toggle would be a display.
+ */
+export const onLoad = async (container: unknown): Promise<void> => {
+  captureWriter(container);
+};
+
 export interface BardModule extends SwastikModule {
   readonly commands: readonly CommandDeclaration[];
   readonly pages: readonly ModulePage[];
@@ -18,24 +46,6 @@ export interface BardModule extends SwastikModule {
   readonly events: typeof bardEvents;
 }
 
-/**
- * BARD — presence-driven role synchronisation.
- *
- * `/station` toggles the axes and sets their roles, `/gaming` gives each detected game a role, `/vanity`
- * maintains the keywords that grant a role from a custom status.
- *
- * `onLoad` captures the config surface once: a command handler and a component handler receive no
- * container, so without this the panels could render but never save.
- */
-const bardModule: BardModule = {
-  manifest: manifestJson as unknown as ModuleManifest,
-  commands: [stationCommand, gamingCommand, vanityCommand],
-  pages: [stationPage, gamingPage, vanityPage],
-  components: bardComponents,
-  events: bardEvents,
-  onLoad: async (container) => {
-    captureWriter(container);
-  },
-};
+const bardModule: BardModule = { manifest, commands, pages, components, events, onLoad };
 
 export default defineModule(bardModule);

@@ -12,21 +12,29 @@ import manifestJson from './manifest.generated.js';
 /**
  * BARD — presence-driven role synchronisation.
  *
- * `/station` toggles the axes and sets their roles, `/gaming` gives each detected game a role, `/vanity`
- * maintains the keywords that grant a role from a custom status.
+ * THE EXPORTS BELOW ARE NAMED ON PURPOSE, AND THE DEFAULT IS NOT WHAT LOADS THEM.
  *
- * `onLoad` captures the config surface once: a command handler and a component handler receive no
- * container, so without this the panels could render but never save.
+ * The host imports this bundle and reads `pkg.commands`, `pkg.pages`, `pkg.components`, `pkg.events` and the
+ * lifecycle hooks off the module NAMESPACE — `swastik-loader.ts` copies each one by name and has no
+ * `default` fallback. A bundle that exports only `default` therefore loads as a manifest with nothing
+ * attached: `/station` was deployed, the install announced it, and every invocation answered
+ * UNKNOWN_COMMAND, because the registry had never received a command.
+ *
+ * So both shapes are exported: the named bindings the host reads, and a default for anything that imports
+ * the module as a value.
  */
-const bardModule = {
-    manifest: manifestJson,
-    commands: [stationCommand, gamingCommand, vanityCommand],
-    pages: [stationPage, gamingPage, vanityPage],
-    components: bardComponents,
-    events: bardEvents,
-    onLoad: async (container) => {
-        captureWriter(container);
-    },
+export const manifest = manifestJson;
+export const commands = [stationCommand, gamingCommand, vanityCommand];
+export const pages = [stationPage, gamingPage, vanityPage];
+export const components = bardComponents;
+export const events = bardEvents;
+/**
+ * Captured once, because a command handler and a component handler receive no container. Without this the
+ * panels would render and every toggle would be a display.
+ */
+export const onLoad = async (container) => {
+    captureWriter(container);
 };
+const bardModule = { manifest, commands, pages, components, events, onLoad };
 export default defineModule(bardModule);
 //# sourceMappingURL=index.js.map

@@ -19,7 +19,7 @@ import { requireSurface } from '../station/writer.js';
  * it framed the first render (UR-20261124-203). A change that cannot be applied answers with a notice
  * instead, which is the private grammar the owner asked for on every mutation.
  */
-interface Handler {
+export interface BardComponentHandler {
   readonly customIdPrefix: string;
   readonly ack?: 'update' | 'ephemeral' | 'none';
   readonly permissions?: { readonly rbac?: 'RESTRICTED' | 'MEMBER' | 'HELPER' | 'MOD' | 'ADMIN' | 'OWNER' };
@@ -43,7 +43,7 @@ async function write(guildId: string, settings: BardSettings): Promise<void> {
   await requireSurface().write(guildId, settings as unknown as Record<string, unknown>);
 }
 
-export const bardComponents: readonly Handler[] = [
+export const bardComponents: readonly BardComponentHandler[] = [
   {
     customIdPrefix: 'dumby:bard:toggle:',
     ack: 'update',
