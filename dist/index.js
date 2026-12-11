@@ -20401,27 +20401,30 @@ Grant ${role(settings.vanity.roleId)} when a member\u2019s custom status carries
 // src/pages/station.page.ts
 var stationPage = definePage({
   id: "station",
-  render: async (_context, read) => {
-    const data = read.data;
-    return stationBlocks(data?.settings ?? EMPTY_SETTINGS);
+  render: async (context) => {
+    const surface2 = configSurface();
+    const settings = surface2 === void 0 || context.guildId === null || context.guildId === void 0 ? EMPTY_SETTINGS : parseSettings(await surface2.read(context.guildId));
+    return { data: {}, blocks: stationBlocks(settings) };
   }
 });
 
 // src/pages/gaming.page.ts
 var gamingPage = definePage({
   id: "gaming",
-  render: async (_context, read) => {
-    const data = read.data;
-    return gamingBlocks(data?.settings ?? EMPTY_SETTINGS);
+  render: async (context) => {
+    const surface2 = configSurface();
+    const settings = surface2 === void 0 || context.guildId === null || context.guildId === void 0 ? EMPTY_SETTINGS : parseSettings(await surface2.read(context.guildId));
+    return { data: {}, blocks: gamingBlocks(settings) };
   }
 });
 
 // src/pages/vanity.page.ts
 var vanityPage = definePage({
   id: "vanity",
-  render: async (_context, read) => {
-    const data = read.data;
-    return vanityBlocks(data?.settings ?? EMPTY_SETTINGS);
+  render: async (context) => {
+    const surface2 = configSurface();
+    const settings = surface2 === void 0 || context.guildId === null || context.guildId === void 0 ? EMPTY_SETTINGS : parseSettings(await surface2.read(context.guildId));
+    return { data: {}, blocks: vanityBlocks(settings) };
   }
 });
 
@@ -20789,7 +20792,7 @@ var bardEvents = [
 // src/manifest.generated.ts
 var manifest = {
   "name": "bard",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "Mirror a member's roles to their live presence, voice, games and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",

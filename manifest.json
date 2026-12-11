@@ -1,6 +1,6 @@
 {
   "name": "bard",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "Mirror a member's roles to their live presence, voice, games and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",
