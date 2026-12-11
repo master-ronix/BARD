@@ -1,0 +1,118 @@
+/**
+ * A guild's BARD settings, and the merge rules that keep them coherent.
+ *
+ * Shape is deliberately flat-ish and fully optional: a guild that has configured nothing has `{}`, and every
+ * reader applies its own default. That is what lets the module ship without a migration.
+ */
+export interface AxisSetting {
+  readonly enabled: boolean;
+  readonly roleId?: string;
+}
+
+export interface VanitySetting {
+  readonly enabled: boolean;
+  readonly roleId?: string;
+  readonly keywords: readonly string[];
+}
+
+export interface BardSettings {
+  readonly axes: Readonly<Record<string, AxisSetting>>;
+  /** Bot-specific voice role, the axis the original codebase carried and this one keeps. */
+  readonly botAxes: Readonly<Record<string, AxisSetting>>;
+  readonly vanity: VanitySetting;
+  readonly games: Readonly<Record<string, AxisSetting>>;
+}
+
+export const EMPTY_SETTINGS: BardSettings = {
+  axes: {},
+  botAxes: {},
+  vanity: { enabled: false, keywords: [] },
+  games: {},
+};
+
+const asRecord = (v: unknown): Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+
+const asAxis = (v: unknown): AxisSetting => {
+  const r = asRecord(v);
+  const roleId = typeof r['roleId'] === 'string' && r['roleId'] !== '' ? r['roleId'] : undefined;
+  return { enabled: r['enabled'] === true, ...(roleId !== undefined ? { roleId } : {}) };
+};
+
+/** Read a guild's settings out of whatever the config row holds. Never throws; absent means default. */
+export function parseSettings(raw: Readonly<Record<string, unknown>>): BardSettings {
+  const axesRaw = asRecord(raw['axes']);
+  const botRaw = asRecord(raw['botAxes']);
+  const gamesRaw = asRecord(raw['games']);
+  const vanityRaw = asRecord(raw['vanity']);
+  const keywords = Array.isArray(vanityRaw['keywords'])
+    ? (vanityRaw['keywords'] as unknown[]).filter((k): k is string => typeof k === 'string' && k.trim() !== '')
+    : [];
+  const pick = (source: Record<string, unknown>): Record<string, AxisSetting> => {
+    const out: Record<string, AxisSetting> = {};
+    for (const [k, v] of Object.entries(source)) out[k] = asAxis(v);
+    return out;
+  };
+  return {
+    axes: pick(axesRaw),
+    botAxes: pick(botRaw),
+    vanity: { ...asAxis(vanityRaw), keywords },
+    games: pick(gamesRaw),
+  };
+}
+
+/** The config patch that flips one axis. Read-merge-write is the host's job; this is the leaf. */
+export function toggleAxis(settings: BardSettings, id: string, bots: boolean): BardSettings {
+  const bucket = bots ? settings.botAxes : settings.axes;
+  const current = bucket[id] ?? { enabled: false };
+  const next: AxisSetting = { ...current, enabled: !current.enabled };
+  return bots
+    ? { ...settings, botAxes: { ...settings.botAxes, [id]: next } }
+    : { ...settings, axes: { ...settings.axes, [id]: next } };
+}
+
+export function setAxisRole(settings: BardSettings, id: string, roleId: string | undefined): BardSettings {
+  const current = settings.axes[id] ?? { enabled: false };
+  const next: AxisSetting = roleId === undefined ? { enabled: current.enabled } : { enabled: current.enabled, roleId };
+  return { ...settings, axes: { ...settings.axes, [id]: next } };
+}
+
+export function setGameRole(settings: BardSettings, gameId: string, roleId: string | undefined): BardSettings {
+  const current = settings.games[gameId] ?? { enabled: false };
+  const next: AxisSetting = roleId === undefined ? { enabled: current.enabled } : { enabled: current.enabled, roleId };
+  return { ...settings, games: { ...settings.games, [gameId]: next } };
+}
+
+export const MAX_KEYWORD_LENGTH = 40;
+export const MAX_KEYWORDS = 25;
+
+export type KeywordResult =
+  | { readonly ok: true; readonly settings: BardSettings; readonly added: string }
+  | { readonly ok: false; readonly reason: string };
+
+/** Add a vanity keyword, with the limits enforced in one place so the panel and the handler agree. */
+export function addKeyword(settings: BardSettings, raw: string): KeywordResult {
+  const word = raw.trim().toLowerCase();
+  if (word === '') return { ok: false, reason: 'That is empty.' };
+  if (word.length > MAX_KEYWORD_LENGTH) {
+    return { ok: false, reason: `Keywords are at most ${MAX_KEYWORD_LENGTH} characters.` };
+  }
+  if (settings.vanity.keywords.includes(word)) {
+    return { ok: false, reason: `\`${word}\` is already on the list.` };
+  }
+  if (settings.vanity.keywords.length >= MAX_KEYWORDS) {
+    return { ok: false, reason: `The list holds ${MAX_KEYWORDS} keywords. Remove one first.` };
+  }
+  return {
+    ok: true,
+    added: word,
+    settings: { ...settings, vanity: { ...settings.vanity, keywords: [...settings.vanity.keywords, word] } },
+  };
+}
+
+export function removeKeyword(settings: BardSettings, word: string): BardSettings {
+  return {
+    ...settings,
+    vanity: { ...settings.vanity, keywords: settings.vanity.keywords.filter((k) => k !== word) },
+  };
+}

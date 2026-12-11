@@ -1,42 +1,38 @@
 import { defineModule } from '@quixotic_mnemonics/swastik';
-import type {
-  CommandDeclaration,
-  ModuleManifest,
-  ModulePage,
-  SwastikModule,
-} from '@quixotic_mnemonics/swastik';
-import { bardStatusCommand } from './commands/bard-status.js';
-import { bardSyncCommand } from './commands/bard-sync.js';
-import { bardStatusPage } from './pages/bard-status.page.js';
-import { bardSyncPage } from './pages/bard-sync.page.js';
+import type { CommandDeclaration, ModuleManifest, ModulePage, SwastikModule } from '@quixotic_mnemonics/swastik';
+import { stationCommand } from './commands/station.js';
+import { gamingCommand } from './commands/gaming.js';
+import { vanityCommand } from './commands/vanity.js';
+import { stationPage } from './pages/station.page.js';
+import { gamingPage } from './pages/gaming.page.js';
+import { vanityPage } from './pages/vanity.page.js';
+import { bardComponents } from './components/bard.components.js';
+import { captureWriter } from './station/writer.js';
 import manifestJson from './manifest.generated.js';
 
-/**
- * The module object the loader consumes.
- *
- * `SwastikModule` declares the lifecycle hooks and the manifest; the loader additionally reads `commands`,
- * `pages`, `events`, `jobs` and `tasks` off the object it is handed (`LoadedModule`). Widening the type here
- * rather than casting at the call site keeps every field checked against the SDK's own declarations.
- */
 export interface BardModule extends SwastikModule {
   readonly commands: readonly CommandDeclaration[];
   readonly pages: readonly ModulePage[];
+  readonly components: typeof bardComponents;
 }
 
 /**
- * BARD — presence-driven role synchronisation, as a marketplace module.
+ * BARD — presence-driven role synchronisation.
  *
- * Isolation: this module holds no capability beyond the baseline. It has no table, no repository, no job
- * and no task; its entire state is the guild's own module config, and its entire effect is role edits made
- * through the gateway the framework hands it. A role mirror needs no storage, and a module that stores
- * nothing cannot corrupt anything.
+ * `/station` toggles the axes and sets their roles, `/gaming` gives each detected game a role, `/vanity`
+ * maintains the keywords that grant a role from a custom status.
  *
- * The event handlers are registered with the module so the loader can wire them (§15.1).
+ * `onLoad` captures the config surface once: a command handler and a component handler receive no
+ * container, so without this the panels could render but never save.
  */
 const bardModule: BardModule = {
   manifest: manifestJson as unknown as ModuleManifest,
-  commands: [bardStatusCommand, bardSyncCommand],
-  pages: [bardStatusPage, bardSyncPage],
+  commands: [stationCommand, gamingCommand, vanityCommand],
+  pages: [stationPage, gamingPage, vanityPage],
+  components: bardComponents,
+  onLoad: async (container) => {
+    captureWriter(container);
+  },
 };
 
 export default defineModule(bardModule);

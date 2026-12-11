@@ -3,14 +3,10 @@
   "compilerOptions": {
     "noEmit": true,
     "baseUrl": ".",
+    "rootDir": "/scratch/work",
     "paths": {
-      "@quixotic_mnemonics/swastik": [
-        "/scratch/work/Dumby-Suite/packages/swastik/src/index.ts"
-      ],
-      "@quixotic_mnemonics/swastik/manifest": [
-        "/scratch/work/Dumby-Suite/packages/swastik/src/manifest.ts"
-      ]
-    },
-    "rootDir": "/scratch/work"
+      "@quixotic_mnemonics/swastik": ["/scratch/work/Dumby-Suite/packages/swastik/src/index.ts"],
+      "@quixotic_mnemonics/swastik/manifest": ["/scratch/work/Dumby-Suite/packages/swastik/src/manifest.ts"]
+    }
   }
 }

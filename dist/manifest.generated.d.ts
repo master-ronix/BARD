@@ -1,7 +1,7 @@
 export declare const manifest: {
     readonly name: "bard";
-    readonly version: "1.1.2";
-    readonly description: "Mirrors a member's roles to their live Discord presence, voice state and custom status.";
+    readonly version: "2.0.0";
+    readonly description: "Mirror a member's roles to their live presence, voice, games and custom status.";
     readonly tier: "marketplace";
     readonly devUsername: "master-ronix";
     readonly visibility: "public";
@@ -9,21 +9,26 @@ export declare const manifest: {
         readonly displayName: "BARD";
         readonly icon: "dumby_bard";
         readonly iconAsset: "assets/icon.png";
-        readonly accent: "#F00070";
+        readonly accent: "#F09010";
     };
     readonly marketplaceCategory: "community";
     readonly intents: readonly ["GuildPresences", "GuildMembers", "GuildVoiceStates"];
     readonly partials: readonly [];
     readonly commands: readonly [{
-        readonly name: "bard-status";
-        readonly description: "Show BARD's role mapping and last reconciliation for this server";
+        readonly name: "station";
+        readonly description: "Configure status roles and open the station panel";
         readonly guildOnly: true;
         readonly ephemeral: true;
     }, {
-        readonly name: "bard-sync";
-        readonly description: "Reconcile every member's roles now instead of waiting for the next event";
+        readonly name: "gaming";
+        readonly description: "Give each detected game its own role";
         readonly guildOnly: true;
-        readonly requiresDefer: true;
+        readonly ephemeral: true;
+    }, {
+        readonly name: "vanity";
+        readonly description: "Maintain the keywords BARD looks for in a custom status";
+        readonly guildOnly: true;
+        readonly ephemeral: true;
     }];
     readonly events: readonly ["presenceUpdate", "voiceStateUpdate", "guildMemberAdd", "guildMemberUpdate"];
     readonly repositories: readonly [];
@@ -31,7 +36,7 @@ export declare const manifest: {
     readonly tasks: readonly [];
     readonly routes: readonly [];
     readonly middleware: readonly [];
-    readonly components: readonly [];
+    readonly components: readonly ["dumby:bard:toggle:", "dumby:bard:game:", "dumby:bard:gamerole:", "dumby:bard:vanity:add", "dumby:bard:vanity:save", "dumby:bard:vanity:del:"];
     readonly migrations: readonly [];
     readonly locales: readonly ["en-US"];
     readonly config: {

@@ -1,7 +1,7 @@
 {
   "name": "bard",
-  "version": "1.1.3",
-  "description": "Mirrors a member's roles to their live Discord presence, voice state and custom status.",
+  "version": "2.0.0",
+  "description": "Mirror a member's roles to their live presence, voice, games and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",
   "visibility": "public",
@@ -20,16 +20,22 @@
   "partials": [],
   "commands": [
     {
-      "name": "bard-status",
-      "description": "Show BARD's role mapping and last reconciliation for this server",
+      "name": "station",
+      "description": "Configure status roles and open the station panel",
       "guildOnly": true,
       "ephemeral": true
     },
     {
-      "name": "bard-sync",
-      "description": "Reconcile every member's roles now instead of waiting for the next event",
+      "name": "gaming",
+      "description": "Give each detected game its own role",
       "guildOnly": true,
-      "requiresDefer": true
+      "ephemeral": true
+    },
+    {
+      "name": "vanity",
+      "description": "Maintain the keywords BARD looks for in a custom status",
+      "guildOnly": true,
+      "ephemeral": true
     }
   ],
   "events": [
@@ -43,7 +49,14 @@
   "tasks": [],
   "routes": [],
   "middleware": [],
-  "components": [],
+  "components": [
+    "dumby:bard:toggle:",
+    "dumby:bard:game:",
+    "dumby:bard:gamerole:",
+    "dumby:bard:vanity:add",
+    "dumby:bard:vanity:save",
+    "dumby:bard:vanity:del:"
+  ],
   "migrations": [],
   "locales": [
     "en-US"
