@@ -8,7 +8,19 @@ export const gamingCommand = defineCommand({
   description: 'Give each detected game its own role',
   pages: ['gaming'],
   guildOnly: true,
-  ephemeral: true,
+  /**
+   * THE PANEL IS NOT EPHEMERAL, AND THAT IS NOT A STYLE CHOICE.
+   *
+   * `render()` does `if (input.ephemeral === true) { components.push(textDisplay(sections.join('\n\n'))); }`
+   * — an ephemeral card renders its SECTIONS and drops every BLOCK, and it skips the title band too. A panel
+   * whose whole content is blocks therefore came back as one line of text with no chrome, which is what shipped
+   * for several deploys while I looked everywhere except this flag.
+   *
+   * The spec asks for private EPHEMERAL CONFIRMATIONS on every change. Those are the component handlers, which
+   * answer with `{ notice }` and are sent privately. The panel itself is a public, framed card, like every other
+   * page in this suite.
+   */
+  ephemeral: false,
   permissions: { rbac: 'ADMIN' },
   execute: async (_interaction, context) => {
     const guildId = context.identity.guildId ?? '';

@@ -1,6 +1,6 @@
 {
   "name": "bard",
-  "version": "2.6.0",
+  "version": "2.7.0",
   "description": "Mirror a member's roles to their live presence, voice, games and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",
@@ -23,19 +23,19 @@
       "name": "station",
       "description": "Configure status roles and open the station panel",
       "guildOnly": true,
-      "ephemeral": true
+      "ephemeral": false
     },
     {
       "name": "gaming",
       "description": "Give each detected game its own role",
       "guildOnly": true,
-      "ephemeral": true
+      "ephemeral": false
     },
     {
       "name": "vanity",
       "description": "Maintain the keywords BARD looks for in a custom status",
       "guildOnly": true,
-      "ephemeral": true
+      "ephemeral": false
     }
   ],
   "events": [

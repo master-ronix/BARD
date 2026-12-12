@@ -20277,7 +20277,19 @@ var stationCommand = defineCommand({
   description: "Configure BARD\u2019s status roles and open the station panel",
   pages: ["station"],
   guildOnly: true,
-  ephemeral: true,
+  /**
+   * THE PANEL IS NOT EPHEMERAL, AND THAT IS NOT A STYLE CHOICE.
+   *
+   * `render()` does `if (input.ephemeral === true) { components.push(textDisplay(sections.join('\n\n'))); }`
+   * — an ephemeral card renders its SECTIONS and drops every BLOCK, and it skips the title band too. A panel
+   * whose whole content is blocks therefore came back as one line of text with no chrome, which is what shipped
+   * for several deploys while I looked everywhere except this flag.
+   *
+   * The spec asks for private EPHEMERAL CONFIRMATIONS on every change. Those are the component handlers, which
+   * answer with `{ notice }` and are sent privately. The panel itself is a public, framed card, like every other
+   * page in this suite.
+   */
+  ephemeral: false,
   permissions: { rbac: "ADMIN" },
   options: ROLE_OPTIONS.map((o) => ({
     name: o.name,
@@ -20328,7 +20340,19 @@ var gamingCommand = defineCommand({
   description: "Give each detected game its own role",
   pages: ["gaming"],
   guildOnly: true,
-  ephemeral: true,
+  /**
+   * THE PANEL IS NOT EPHEMERAL, AND THAT IS NOT A STYLE CHOICE.
+   *
+   * `render()` does `if (input.ephemeral === true) { components.push(textDisplay(sections.join('\n\n'))); }`
+   * — an ephemeral card renders its SECTIONS and drops every BLOCK, and it skips the title band too. A panel
+   * whose whole content is blocks therefore came back as one line of text with no chrome, which is what shipped
+   * for several deploys while I looked everywhere except this flag.
+   *
+   * The spec asks for private EPHEMERAL CONFIRMATIONS on every change. Those are the component handlers, which
+   * answer with `{ notice }` and are sent privately. The panel itself is a public, framed card, like every other
+   * page in this suite.
+   */
+  ephemeral: false,
   permissions: { rbac: "ADMIN" },
   execute: async (_interaction, context) => {
     const guildId = context.identity.guildId ?? "";
@@ -20346,7 +20370,19 @@ var vanityCommand = defineCommand({
   description: "Maintain the keywords BARD looks for in a member\u2019s custom status",
   pages: ["vanity"],
   guildOnly: true,
-  ephemeral: true,
+  /**
+   * THE PANEL IS NOT EPHEMERAL, AND THAT IS NOT A STYLE CHOICE.
+   *
+   * `render()` does `if (input.ephemeral === true) { components.push(textDisplay(sections.join('\n\n'))); }`
+   * — an ephemeral card renders its SECTIONS and drops every BLOCK, and it skips the title band too. A panel
+   * whose whole content is blocks therefore came back as one line of text with no chrome, which is what shipped
+   * for several deploys while I looked everywhere except this flag.
+   *
+   * The spec asks for private EPHEMERAL CONFIRMATIONS on every change. Those are the component handlers, which
+   * answer with `{ notice }` and are sent privately. The panel itself is a public, framed card, like every other
+   * page in this suite.
+   */
+  ephemeral: false,
   permissions: { rbac: "ADMIN" },
   execute: async (_interaction, context) => {
     const guildId = context.identity.guildId ?? "";
@@ -20752,7 +20788,7 @@ var bardEvents = [
 // src/manifest.generated.ts
 var manifest = {
   "name": "bard",
-  "version": "2.6.0",
+  "version": "2.7.0",
   "description": "Mirror a member's roles to their live presence, voice, games and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",
@@ -20775,19 +20811,19 @@ var manifest = {
       "name": "station",
       "description": "Configure status roles and open the station panel",
       "guildOnly": true,
-      "ephemeral": true
+      "ephemeral": false
     },
     {
       "name": "gaming",
       "description": "Give each detected game its own role",
       "guildOnly": true,
-      "ephemeral": true
+      "ephemeral": false
     },
     {
       "name": "vanity",
       "description": "Maintain the keywords BARD looks for in a custom status",
       "guildOnly": true,
-      "ephemeral": true
+      "ephemeral": false
     }
   ],
   "events": [
