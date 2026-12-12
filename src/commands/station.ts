@@ -82,6 +82,18 @@ export const stationCommand = defineCommand({
     // `command-router.ts` does `const declaredPageData = declaredResponse?.data` and then reads
     // `declaredPageData['blocks']`. A command that returns its own state object instead — `{ settings }` —
     // attaches no blocks, and the framework stringifies that object into the panel: `[object Object]`.
-    return { page: 'station', data: { blocks: stationBlocks(next) } };
+    // BOTH keys, and both are required:
+    //
+    // `blocks` is what the router splits and the renderer draws. `lines` is what the page LAYOUT reads —
+    // `derivePageSections` -> `renderStructured` handles title/lines/groups, and a page it does not know
+    // falls through to `genericSections`, which does `String(first[1])`. Returning `blocks` alone therefore
+    // stringified the array into one text display: twelve `[object Object]`s joined by commas.
+    //
+    // The blocks reach the renderer through the router's fallback, which keeps whatever `splitPageBlocks`
+    // produced; `lines` only supplies a valid section so the layout has something to read.
+    return {
+      page: 'station',
+      data: { blocks: stationBlocks(next), lines: ['Toggle what BARD mirrors, and set the role each axis grants.'] },
+    };
   },
 });

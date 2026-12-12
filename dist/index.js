@@ -20315,7 +20315,10 @@ var stationCommand = defineCommand({
     if (changed.length > 0) {
       await surface2.write(guildId, next);
     }
-    return { page: "station", data: { blocks: stationBlocks(next) } };
+    return {
+      page: "station",
+      data: { blocks: stationBlocks(next), lines: ["Toggle what BARD mirrors, and set the role each axis grants."] }
+    };
   }
 });
 
@@ -20330,7 +20333,10 @@ var gamingCommand = defineCommand({
   execute: async (_interaction, context) => {
     const guildId = context.identity.guildId ?? "";
     const settings = parseSettings(await requireSurface().read(guildId));
-    return { page: "gaming", data: { blocks: gamingBlocks(settings) } };
+    return {
+      page: "gaming",
+      data: { blocks: gamingBlocks(settings), lines: ["Give each detected game its own role."] }
+    };
   }
 });
 
@@ -20345,7 +20351,10 @@ var vanityCommand = defineCommand({
   execute: async (_interaction, context) => {
     const guildId = context.identity.guildId ?? "";
     const settings = parseSettings(await requireSurface().read(guildId));
-    return { page: "vanity", data: { blocks: vanityBlocks(settings) } };
+    return {
+      page: "vanity",
+      data: { blocks: vanityBlocks(settings), lines: ["Keywords BARD looks for in a member's custom status."] }
+    };
   }
 });
 
@@ -20743,7 +20752,7 @@ var bardEvents = [
 // src/manifest.generated.ts
 var manifest = {
   "name": "bard",
-  "version": "2.5.0",
+  "version": "2.6.0",
   "description": "Mirror a member's roles to their live presence, voice, games and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",

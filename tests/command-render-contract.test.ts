@@ -47,12 +47,15 @@ describe("a command's returned data carries the blocks the router renders", () =
       expect((result.data?.blocks as unknown[]).length).toBeGreaterThan(0);
     });
 
-    test(`/${name} returns no raw state object that could be stringified`, async () => {
+    test(`/${name} carries lines as well as blocks, and nothing else`, async () => {
       const result = (await command.execute(interaction, context)) as unknown as { data?: Record<string, unknown> };
-      const keys = Object.keys(result.data ?? {});
-      expect(keys).toContain('blocks');
-      // Anything other than `blocks` is state the renderer would try to draw.
-      expect(keys.filter((k) => k !== 'blocks')).toEqual([]);
+      const keys = Object.keys(result.data ?? {}).sort();
+      // BOTH are required. `blocks` is drawn; `lines` is what the page LAYOUT reads. Without `lines`,
+      // `derivePageSections` falls through to `genericSections`, which does `String(first[1])` on the blocks
+      // array — twelve `[object Object]`s joined by commas. Without `blocks`, there is nothing to draw.
+      expect(keys).toEqual(['blocks', 'lines']);
+      expect(Array.isArray(result.data?.['lines'])).toBe(true);
+      expect((result.data?.['lines'] as string[]).every((l) => typeof l === 'string' && l.trim() !== '')).toBe(true);
     });
   }
 });
