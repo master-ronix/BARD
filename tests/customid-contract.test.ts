@@ -23,6 +23,9 @@ function customIdsOf(blocks: readonly unknown[]): string[] {
     if (Array.isArray(node)) { node.forEach(walk); return; }
     if (typeof node !== 'object' || node === null) return;
     const rec = node as Record<string, unknown>;
+    // RenderBlock uses `customId`; a Components-V2 block would use `custom_id`. Both are collected so the
+    // test keeps working whichever vocabulary the panel is written in.
+    if (typeof rec['customId'] === 'string') ids.push(rec['customId']);
     if (typeof rec['custom_id'] === 'string') ids.push(rec['custom_id']);
     Object.values(rec).forEach(walk);
   };
@@ -49,5 +52,33 @@ describe('component prefixes', () => {
     expect(ids.length).toBeGreaterThan(0);
     const orphans = ids.filter((id) => !declared.some((p) => id.startsWith(p)));
     expect(orphans).toEqual([]);
+  });
+});
+
+describe('the block vocabulary', () => {
+  /**
+   * `RenderBlock` is discriminated by `kind`; Components V2 is discriminated by `type`. The renderer understands
+   * only the first. A panel written in the second draws NOTHING and the framework stringifies the page data —
+   * `[object Object]`, which shipped three times before this test existed.
+   */
+  test('every block a panel emits uses `kind`, never `type`', () => {
+    const settings = { ...EMPTY_SETTINGS, vanity: { enabled: true, roleId: 'r1', keywords: ['vibing'] } };
+    const all = [...stationBlocks(settings), ...gamingBlocks(settings), ...vanityBlocks(settings)];
+    const kinds = new Set(['text', 'section', 'row', 'select', 'entitySelect']);
+    for (const block of all as readonly Record<string, unknown>[]) {
+      expect(typeof block['kind']).toBe('string');
+      expect(kinds.has(block['kind'] as string)).toBe(true);
+      expect(block['type']).toBeUndefined();
+    }
+  });
+
+  test('a section accessory is a button object, and its emoji is an object not a string', () => {
+    const settings = { ...EMPTY_SETTINGS, vanity: { enabled: true, roleId: 'r1', keywords: ['vibing'] } };
+    for (const block of vanityBlocks(settings) as readonly Record<string, unknown>[]) {
+      if (block['kind'] !== 'section') continue;
+      const accessory = block['accessory'] as Record<string, unknown>;
+      expect(typeof accessory['label']).toBe('string');
+      if (accessory['emoji'] !== undefined) expect(typeof accessory['emoji']).toBe('object');
+    }
   });
 });

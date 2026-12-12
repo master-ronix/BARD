@@ -5211,11 +5211,11 @@ function settle(inst, answer) {
 function isRecursiveSchema(inst) {
   return isRecursive(inst, /* @__PURE__ */ new Set(), true) !== NONE;
 }
-function bucketFor(state, inst) {
-  let bucket = state.buckets.get(inst);
+function bucketFor(state2, inst) {
+  let bucket = state2.buckets.get(inst);
   if (!bucket) {
     bucket = /* @__PURE__ */ new WeakMap();
-    state.buckets.set(inst, bucket);
+    state2.buckets.set(inst, bucket);
   }
   return bucket;
 }
@@ -5273,16 +5273,16 @@ var memo = {
         const input2 = payload.value;
         if (!isRef(input2))
           return base(payload, ctx);
-        let state = ctx[STATE];
-        if (!state) {
-          state = { buckets: /* @__PURE__ */ new WeakMap(), backEdges: void 0 };
-          ctx[STATE] = state;
+        let state2 = ctx[STATE];
+        if (!state2) {
+          state2 = { buckets: /* @__PURE__ */ new WeakMap(), backEdges: void 0 };
+          ctx[STATE] = state2;
         }
         let bucket;
         if (lastCtx === ctx) {
           bucket = lastBucket;
         } else {
-          bucket = bucketFor(state, inst);
+          bucket = bucketFor(state2, inst);
           lastCtx = ctx;
           lastBucket = bucket;
         }
@@ -5294,8 +5294,8 @@ var memo = {
               payload.issues.push(...cloneIssues(hit.issues));
           } else {
             payload.memo = true;
-            state.backEdges ?? (state.backEdges = /* @__PURE__ */ new WeakSet());
-            state.backEdges.add(hit.value);
+            state2.backEdges ?? (state2.backEdges = /* @__PURE__ */ new WeakSet());
+            state2.backEdges.add(hit.value);
           }
           return payload;
         }
@@ -9354,8 +9354,8 @@ function ko_default() {
 }
 
 // node_modules/zod/v4/locales/lt.js
-var capitalizeFirstCharacter = (text) => {
-  return text.charAt(0).toUpperCase() + text.slice(1);
+var capitalizeFirstCharacter = (text2) => {
+  return text2.charAt(0).toUpperCase() + text2.slice(1);
 };
 function getUnitTypeFromNumber(number4) {
   const abs = Math.abs(number4);
@@ -20012,70 +20012,6 @@ var ComponentType = {
   MENTIONABLE_SELECT: 7,
   CHANNEL_SELECT: 8
 };
-function textDisplay(content) {
-  return {
-    type: ComponentType.TEXT_DISPLAY,
-    content
-  };
-}
-function separator(dividerOrSpacing = true, spacing = "large") {
-  const divider = typeof dividerOrSpacing === "boolean" ? dividerOrSpacing : true;
-  const size = typeof dividerOrSpacing === "string" ? dividerOrSpacing : spacing;
-  return {
-    type: ComponentType.SEPARATOR,
-    divider,
-    spacing: size === "small" ? 1 : 2
-  };
-}
-function entitySelect(type, customId, options = {}) {
-  const result = {
-    type,
-    custom_id: customId,
-    min_values: options.minValues ?? 1,
-    max_values: options.maxValues ?? 1
-  };
-  if (options.placeholder !== void 0)
-    result.placeholder = options.placeholder;
-  if (options.disabled !== void 0)
-    result.disabled = options.disabled;
-  if (options.defaultValues !== void 0)
-    result.default_values = options.defaultValues;
-  if (options.channelTypes !== void 0)
-    result.channel_types = options.channelTypes;
-  return result;
-}
-function roleSelect(customId, options) {
-  return entitySelect(ComponentType.ROLE_SELECT, customId, options);
-}
-function button(customId, label, style = 2, disabled = false, emoji3) {
-  const result = {
-    type: ComponentType.BUTTON,
-    style,
-    custom_id: customId,
-    disabled
-  };
-  if (label !== "") {
-    result.label = label;
-  }
-  if (emoji3 !== void 0) {
-    result.emoji = typeof emoji3 === "string" ? { name: emoji3 } : emoji3;
-  }
-  return result;
-}
-function actionRow(components2) {
-  return {
-    type: ComponentType.ACTION_ROW,
-    components: components2
-  };
-}
-function section(content, accessory) {
-  const components2 = typeof content === "string" ? [textDisplay(content)] : content;
-  return {
-    type: ComponentType.SECTION,
-    components: components2,
-    accessory
-  };
-}
 function textInputRow(input2) {
   return {
     type: ComponentType.ACTION_ROW,
@@ -20318,85 +20254,100 @@ function gameFor(activityName) {
 }
 
 // src/station/blocks.ts
-var on = (v) => v ? "\u{1F7E2} on" : "\u26AA off";
+var text = (content) => ({ kind: "text", content });
+var state = (on) => on ? "\u{1F7E2} on" : "\u26AA off";
 var role = (id) => id === void 0 ? "no role" : `<@&${id}>`;
+var toggle = (id, on, bots) => ({
+  customId: `bard:toggle:${id}${bots ? ":bots" : ""}`,
+  label: on ? "Disable" : "Enable",
+  style: on ? 3 : 2
+});
 function stationBlocks(settings) {
   const blocks2 = [
-    textDisplay("### Station\nToggle what BARD mirrors. A role set on an axis is what gets assigned."),
-    separator(true)
+    text("Toggle what BARD mirrors. A role set on an axis is what gets assigned.")
   ];
-  for (const axis of AXES) {
-    if (axis.kind === "game" || axis.kind === "vanity") continue;
+  for (const axis of AXES_FOR_STATION) {
     const setting = settings.axes[axis.id];
-    const enabled = setting?.enabled === true;
-    blocks2.push(
-      section(
-        `${axis.emoji} **${axis.label}** \u2014 ${on(enabled)} \xB7 ${role(setting?.roleId)}`,
-        button(`bard:toggle:${axis.id}`, enabled ? "Disable" : "Enable", enabled ? 3 : 2)
-      )
-    );
+    const on = setting?.enabled === true;
+    blocks2.push({
+      kind: "section",
+      content: `${axis.emoji} **${axis.label}** \u2014 ${state(on)} \xB7 ${role(setting?.roleId)}`,
+      accessory: toggle(axis.id, on, false)
+    });
   }
-  const botAxes = AXES.filter((a) => a.forBots);
-  if (botAxes.length > 0) {
-    blocks2.push(separator(true), textDisplay("**Bots** \u2014 the same axes, for bot accounts"));
-    for (const axis of botAxes) {
+  const bots = BOT_AXES;
+  if (bots.length > 0) {
+    blocks2.push(text("**Bots** \u2014 the same axes, for bot accounts"));
+    for (const axis of bots) {
       const setting = settings.botAxes[axis.id];
-      const enabled = setting?.enabled === true;
-      blocks2.push(
-        section(
-          `${axis.emoji} **${axis.label}** (bots) \u2014 ${on(enabled)} \xB7 ${role(setting?.roleId)}`,
-          button(`bard:toggle:${axis.id}:bots`, enabled ? "Disable" : "Enable", enabled ? 3 : 2)
-        )
-      );
+      const on = setting?.enabled === true;
+      blocks2.push({
+        kind: "section",
+        content: `${axis.emoji} **${axis.label}** (bots) \u2014 ${state(on)} \xB7 ${role(setting?.roleId)}`,
+        accessory: toggle(axis.id, on, true)
+      });
     }
   }
-  blocks2.push(
-    separator(true),
-    textDisplay("Set roles with `/station` options. Per-game roles live in `/gaming`; keywords in `/vanity`.")
-  );
+  blocks2.push(text("Set roles with `/station` options. Per-game roles live in `/gaming`; keywords in `/vanity`."));
   return blocks2;
 }
 function gamingBlocks(settings) {
   const blocks2 = [
-    textDisplay("### Gaming\nPick a game to give it a role. The button opens that game\u2019s role picker."),
-    separator(true)
+    text("Pick a game to give it a role. The button opens that game\u2019s role picker.")
   ];
   for (const game of GAMES) {
     const setting = settings.games[game.id];
     const configured = setting?.roleId !== void 0;
-    blocks2.push(
-      section(
-        `${game.emoji} **${game.label}** \u2014 ${configured ? `<@&${setting?.roleId}>` : "no role"}`,
-        button(`bard:game:${game.id}`, configured ? "Change role" : "Set role", 1)
-      )
-    );
+    blocks2.push({
+      kind: "section",
+      content: `${game.emoji} **${game.label}** \u2014 ${configured ? `<@&${setting?.roleId}>` : "no role"}`,
+      accessory: {
+        customId: `bard:game:${game.id}`,
+        label: configured ? "Change role" : "Set role",
+        style: 1
+      }
+    });
   }
   return blocks2;
+}
+function gameRolePicker(gameId, label) {
+  return {
+    kind: "entitySelect",
+    selectType: "role",
+    customId: `bard:gamerole:${gameId}`,
+    placeholder: `Role for ${label}`,
+    maxValues: 1
+  };
 }
 function vanityBlocks(settings) {
   const keywords = settings.vanity.keywords;
   const blocks2 = [
-    section(
-      `### Vanity
-Grant ${role(settings.vanity.roleId)} when a member\u2019s custom status carries one of these.`,
-      button("bard:vanity:add:", "List", 1)
-    ),
-    textDisplay(`${keywords.length}/${MAX_KEYWORDS} keywords \xB7 up to ${MAX_KEYWORD_LENGTH} characters each`),
-    separator(true)
+    {
+      kind: "section",
+      content: `Grant ${role(settings.vanity.roleId)} when a member\u2019s custom status carries one of these.`,
+      accessory: { customId: "bard:vanity:add:", label: "List", style: 1 }
+    },
+    text(`${keywords.length}/${MAX_KEYWORDS} keywords \xB7 up to ${MAX_KEYWORD_LENGTH} characters each`)
   ];
   if (keywords.length === 0) {
-    blocks2.push(textDisplay("_No keywords yet. Press **List** to add the first one._"));
+    blocks2.push(text("_No keywords yet. Press **List** to add the first one._"));
   }
   for (const word of keywords) {
-    blocks2.push(
-      section(
-        `\`${word}\``,
-        button(`bard:vanity:del:${encodeURIComponent(word)}`, "", 4, false, "\u{1F5D1}\uFE0F")
-      )
-    );
+    blocks2.push({
+      kind: "section",
+      content: `\`${word}\``,
+      accessory: {
+        customId: `bard:vanity:del:${encodeURIComponent(word)}`,
+        label: "",
+        style: 4,
+        emoji: { name: "\u{1F5D1}\uFE0F" }
+      }
+    });
   }
   return blocks2;
 }
+var AXES_FOR_STATION = AXES.filter((a) => a.kind !== "game" && a.kind !== "vanity");
+var BOT_AXES = AXES.filter((a) => a.forBots);
 
 // src/pages/station.page.ts
 var stationPage = definePage({
@@ -20463,7 +20414,7 @@ var bardComponents = [
       if (gameId === void 0 || game === void 0) return { notice: "That game is not one BARD detects." };
       return blocks([
         ...gamingBlocks(await readSettings(invocation.guildId ?? "")),
-        actionRow([roleSelect(`bard:gamerole:${gameId}`, { placeholder: `Role for ${game.label}` })])
+        gameRolePicker(gameId, game.label)
       ]);
     }
   },
@@ -20480,7 +20431,7 @@ var bardComponents = [
       const next = setGameRole(await readSettings(guildId), gameId, roleId);
       await write(guildId, next);
       return blocks([
-        { type: 10, content: `**${gameFor(gameId)?.label ?? gameId}** now grants <@&${roleId}>.` },
+        { kind: "text", content: `**${gameFor(gameId)?.label ?? gameId}** now grants <@&${roleId}>.` },
         ...gamingBlocks(next)
       ]);
     }
@@ -20601,28 +20552,28 @@ function toRoleMapping(settings) {
     manageBots: settings.botAxes["inVc"]?.enabled === true
   };
 }
-function toFacts(state) {
+function toFacts(state2) {
   return {
-    isBot: state.isBot,
-    inVoice: state.inVoice,
-    playing: state.playing,
-    watching: state.watching,
-    streaming: state.streaming,
-    listening: state.listening,
-    customStatus: state.customStatus
+    isBot: state2.isBot,
+    inVoice: state2.inVoice,
+    playing: state2.playing,
+    watching: state2.watching,
+    streaming: state2.streaming,
+    listening: state2.listening,
+    customStatus: state2.customStatus
   };
 }
-function desiredRolesFor(state, settings) {
-  const desired = desiredRoleIds(toFacts(state), toRoleMapping(settings));
-  if (state.activityName !== void 0) {
-    const game = gameFor(state.activityName);
+function desiredRolesFor(state2, settings) {
+  const desired = desiredRoleIds(toFacts(state2), toRoleMapping(settings));
+  if (state2.activityName !== void 0) {
+    const game = gameFor(state2.activityName);
     if (game !== void 0) {
       const setting = settings.games[game.id];
       if (setting?.enabled === true && setting.roleId !== void 0) desired.add(setting.roleId);
     }
   }
-  if (settings.vanity.enabled && settings.vanity.roleId !== void 0 && !state.isBot) {
-    if (statusAdvertisesServer(state.customStatus, settings.vanity.keywords)) {
+  if (settings.vanity.enabled && settings.vanity.roleId !== void 0 && !state2.isBot) {
+    if (statusAdvertisesServer(state2.customStatus, settings.vanity.keywords)) {
       desired.add(settings.vanity.roleId);
     }
   }
@@ -20792,7 +20743,7 @@ var bardEvents = [
 // src/manifest.generated.ts
 var manifest = {
   "name": "bard",
-  "version": "2.3.1",
+  "version": "2.4.0",
   "description": "Mirror a member's roles to their live presence, voice, games and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",

@@ -1,92 +1,148 @@
-import { button, section, separator, textDisplay, type Component } from '@quixotic_mnemonics/swastik';
-import { AXES, GAMES } from './axes.js';
+/**
+ * The panels, in the renderer's own block vocabulary.
+ *
+ * THIS IS THE CONTRACT THAT COST THE MOST TO LEARN. A module's `blocks` are `RenderBlock` — discriminated by
+ * `kind` ('text' | 'section' | 'row' | 'select' | 'entitySelect') — and NOT Components V2, which is what the
+ * SDK's `textDisplay`/`section`/`button` builders produce.
+ *
+ * Both paths go through `CoreRenderer.render`: a page's blocks through `splitPageBlocks`, a component's
+ * through `host.renderBlocks`. A Components-V2 block is recognised by neither, so the framework drew nothing
+ * and fell back to stringifying the page data — `[object Object]` under the default media block, three times
+ * in production.
+ *
+ * A module may not import `RenderBlock` from `apps/main`, so the shapes are restated here. They are structural
+ * and the adapter validates them.
+ */
+import { GAMES } from './axes.js';
 import { MAX_KEYWORDS, MAX_KEYWORD_LENGTH, type BardSettings } from './settings.js';
 
-/**
- * The panels, as block builders.
- *
- * A page renders them and a component handler re-renders the SAME blocks after a change, so the first render
- * and the thousandth cannot drift apart — which is the defect UR-20261124-203 records for handlers that
- * answered with a message instead of blocks.
- */
-const on = (v: boolean): string => (v ? '🟢 on' : '⚪ off');
+export interface PageActionButton {
+  readonly customId?: string;
+  readonly label: string;
+  readonly style?: 1 | 2 | 3 | 4 | 5;
+  readonly disabled?: boolean;
+  /** An OBJECT, not a string — a bare emoji string is rejected by the button builder. */
+  readonly emoji?: { readonly name: string; readonly id?: string };
+  readonly url?: string;
+}
+
+export type RenderBlock =
+  | { readonly kind: 'text'; readonly content: string }
+  | {
+      readonly kind: 'section';
+      readonly content: string;
+      readonly accessory: PageActionButton | { readonly thumbnail: string; readonly description?: string };
+    }
+  | { readonly kind: 'row'; readonly buttons: readonly PageActionButton[] }
+  | {
+      readonly kind: 'entitySelect';
+      readonly selectType: 'user' | 'role' | 'mentionable' | 'channel';
+      readonly customId: string;
+      readonly placeholder?: string;
+      readonly minValues?: number;
+      readonly maxValues?: number;
+      readonly disabled?: boolean;
+    };
+
+const text = (content: string): RenderBlock => ({ kind: 'text', content });
+const state = (on: boolean): string => (on ? '🟢 on' : '⚪ off');
 const role = (id: string | undefined): string => (id === undefined ? 'no role' : `<@&${id}>`);
 
-export function stationBlocks(settings: BardSettings): Component[] {
-  const blocks: Component[] = [
-    textDisplay('### Station\nToggle what BARD mirrors. A role set on an axis is what gets assigned.'),
-    separator(true),
+const toggle = (id: string, on: boolean, bots: boolean): PageActionButton => ({
+  customId: `bard:toggle:${id}${bots ? ':bots' : ''}`,
+  label: on ? 'Disable' : 'Enable',
+  style: on ? 3 : 2,
+});
+
+export function stationBlocks(settings: BardSettings): RenderBlock[] {
+  const blocks: RenderBlock[] = [
+    text('Toggle what BARD mirrors. A role set on an axis is what gets assigned.'),
   ];
-  for (const axis of AXES) {
-    if (axis.kind === 'game' || axis.kind === 'vanity') continue;
+  for (const axis of AXES_FOR_STATION) {
     const setting = settings.axes[axis.id];
-    const enabled = setting?.enabled === true;
-    blocks.push(
-      section(
-        `${axis.emoji} **${axis.label}** — ${on(enabled)} · ${role(setting?.roleId)}`,
-        button(`bard:toggle:${axis.id}`, enabled ? 'Disable' : 'Enable', enabled ? 3 : 2),
-      ),
-    );
+    const on = setting?.enabled === true;
+    blocks.push({
+      kind: 'section',
+      content: `${axis.emoji} **${axis.label}** — ${state(on)} · ${role(setting?.roleId)}`,
+      accessory: toggle(axis.id, on, false),
+    });
   }
-  const botAxes = AXES.filter((a) => a.forBots);
-  if (botAxes.length > 0) {
-    blocks.push(separator(true), textDisplay('**Bots** — the same axes, for bot accounts'));
-    for (const axis of botAxes) {
+  const bots = BOT_AXES;
+  if (bots.length > 0) {
+    blocks.push(text('**Bots** — the same axes, for bot accounts'));
+    for (const axis of bots) {
       const setting = settings.botAxes[axis.id];
-      const enabled = setting?.enabled === true;
-      blocks.push(
-        section(
-          `${axis.emoji} **${axis.label}** (bots) — ${on(enabled)} · ${role(setting?.roleId)}`,
-          button(`bard:toggle:${axis.id}:bots`, enabled ? 'Disable' : 'Enable', enabled ? 3 : 2),
-        ),
-      );
+      const on = setting?.enabled === true;
+      blocks.push({
+        kind: 'section',
+        content: `${axis.emoji} **${axis.label}** (bots) — ${state(on)} · ${role(setting?.roleId)}`,
+        accessory: toggle(axis.id, on, true),
+      });
     }
   }
-  blocks.push(
-    separator(true),
-    textDisplay('Set roles with `/station` options. Per-game roles live in `/gaming`; keywords in `/vanity`.'),
-  );
+  blocks.push(text('Set roles with `/station` options. Per-game roles live in `/gaming`; keywords in `/vanity`.'));
   return blocks;
 }
 
-export function gamingBlocks(settings: BardSettings): Component[] {
-  const blocks: Component[] = [
-    textDisplay('### Gaming\nPick a game to give it a role. The button opens that game\u2019s role picker.'),
-    separator(true),
+export function gamingBlocks(settings: BardSettings): RenderBlock[] {
+  const blocks: RenderBlock[] = [
+    text('Pick a game to give it a role. The button opens that game\u2019s role picker.'),
   ];
   for (const game of GAMES) {
     const setting = settings.games[game.id];
     const configured = setting?.roleId !== undefined;
-    blocks.push(
-      section(
-        `${game.emoji} **${game.label}** — ${configured ? `<@&${setting?.roleId}>` : 'no role'}`,
-        button(`bard:game:${game.id}`, configured ? 'Change role' : 'Set role', 1),
-      ),
-    );
+    blocks.push({
+      kind: 'section',
+      content: `${game.emoji} **${game.label}** — ${configured ? `<@&${setting?.roleId}>` : 'no role'}`,
+      accessory: {
+        customId: `bard:game:${game.id}`,
+        label: configured ? 'Change role' : 'Set role',
+        style: 1,
+      },
+    });
   }
   return blocks;
 }
 
-export function vanityBlocks(settings: BardSettings): Component[] {
+/** The role picker for one game, appended below the list when a game is chosen. */
+export function gameRolePicker(gameId: string, label: string): RenderBlock {
+  return {
+    kind: 'entitySelect',
+    selectType: 'role',
+    customId: `bard:gamerole:${gameId}`,
+    placeholder: `Role for ${label}`,
+    maxValues: 1,
+  };
+}
+
+export function vanityBlocks(settings: BardSettings): RenderBlock[] {
   const keywords = settings.vanity.keywords;
-  const blocks: Component[] = [
-    section(
-      `### Vanity\nGrant ${role(settings.vanity.roleId)} when a member\u2019s custom status carries one of these.`,
-      button('bard:vanity:add:', 'List', 1),
-    ),
-    textDisplay(`${keywords.length}/${MAX_KEYWORDS} keywords · up to ${MAX_KEYWORD_LENGTH} characters each`),
-    separator(true),
+  const blocks: RenderBlock[] = [
+    {
+      kind: 'section',
+      content: `Grant ${role(settings.vanity.roleId)} when a member\u2019s custom status carries one of these.`,
+      accessory: { customId: 'bard:vanity:add:', label: 'List', style: 1 },
+    },
+    text(`${keywords.length}/${MAX_KEYWORDS} keywords · up to ${MAX_KEYWORD_LENGTH} characters each`),
   ];
   if (keywords.length === 0) {
-    blocks.push(textDisplay('_No keywords yet. Press **List** to add the first one._'));
+    blocks.push(text('_No keywords yet. Press **List** to add the first one._'));
   }
   for (const word of keywords) {
-    blocks.push(
-      section(
-        `\`${word}\``,
-        button(`bard:vanity:del:${encodeURIComponent(word)}`, '', 4, false, '🗑️'),
-      ),
-    );
+    blocks.push({
+      kind: 'section',
+      content: `\`${word}\``,
+      accessory: {
+        customId: `bard:vanity:del:${encodeURIComponent(word)}`,
+        label: '',
+        style: 4,
+        emoji: { name: '🗑️' },
+      },
+    });
   }
   return blocks;
 }
+
+import { AXES } from './axes.js';
+const AXES_FOR_STATION = AXES.filter((a) => a.kind !== 'game' && a.kind !== 'vanity');
+const BOT_AXES = AXES.filter((a) => a.forBots);

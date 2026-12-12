@@ -1,6 +1,6 @@
-import { actionRow, roleSelect, textInputModal } from '@quixotic_mnemonics/swastik';
+import { textInputModal } from '@quixotic_mnemonics/swastik';
 import { gameFor, GAMES } from '../station/axes.js';
-import { gamingBlocks, stationBlocks, vanityBlocks } from '../station/blocks.js';
+import { gameRolePicker, gamingBlocks, stationBlocks, vanityBlocks } from '../station/blocks.js';
 import {
   addKeyword,
   parseSettings,
@@ -70,7 +70,7 @@ export const bardComponents: readonly BardComponentHandler[] = [
       if (gameId === undefined || game === undefined) return { notice: 'That game is not one BARD detects.' };
       return blocks([
         ...gamingBlocks(await readSettings(invocation.guildId ?? '')),
-        actionRow([roleSelect(`bard:gamerole:${gameId}`, { placeholder: `Role for ${game.label}` })]),
+        gameRolePicker(gameId, game.label),
       ]);
     },
   },
@@ -87,7 +87,7 @@ export const bardComponents: readonly BardComponentHandler[] = [
       const next = setGameRole(await readSettings(guildId), gameId, roleId);
       await write(guildId, next);
       return blocks([
-        { type: 10, content: `**${gameFor(gameId)?.label ?? gameId}** now grants <@&${roleId}>.` },
+        { kind: 'text', content: `**${gameFor(gameId)?.label ?? gameId}** now grants <@&${roleId}>.` },
         ...gamingBlocks(next),
       ]);
     },
