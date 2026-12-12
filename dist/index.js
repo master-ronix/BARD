@@ -20332,7 +20332,7 @@ function stationBlocks(settings) {
     blocks2.push(
       section(
         `${axis.emoji} **${axis.label}** \u2014 ${on(enabled)} \xB7 ${role(setting?.roleId)}`,
-        button(`dumby:bard:toggle:${axis.id}`, enabled ? "Disable" : "Enable", enabled ? 3 : 2)
+        button(`bard:toggle:${axis.id}`, enabled ? "Disable" : "Enable", enabled ? 3 : 2)
       )
     );
   }
@@ -20345,7 +20345,7 @@ function stationBlocks(settings) {
       blocks2.push(
         section(
           `${axis.emoji} **${axis.label}** (bots) \u2014 ${on(enabled)} \xB7 ${role(setting?.roleId)}`,
-          button(`dumby:bard:toggle:${axis.id}:bots`, enabled ? "Disable" : "Enable", enabled ? 3 : 2)
+          button(`bard:toggle:${axis.id}:bots`, enabled ? "Disable" : "Enable", enabled ? 3 : 2)
         )
       );
     }
@@ -20367,7 +20367,7 @@ function gamingBlocks(settings) {
     blocks2.push(
       section(
         `${game.emoji} **${game.label}** \u2014 ${configured ? `<@&${setting?.roleId}>` : "no role"}`,
-        button(`dumby:bard:game:${game.id}`, configured ? "Change role" : "Set role", 1)
+        button(`bard:game:${game.id}`, configured ? "Change role" : "Set role", 1)
       )
     );
   }
@@ -20379,7 +20379,7 @@ function vanityBlocks(settings) {
     section(
       `### Vanity
 Grant ${role(settings.vanity.roleId)} when a member\u2019s custom status carries one of these.`,
-      button("dumby:bard:vanity:add", "List", 1)
+      button("bard:vanity:add:", "List", 1)
     ),
     textDisplay(`${keywords.length}/${MAX_KEYWORDS} keywords \xB7 up to ${MAX_KEYWORD_LENGTH} characters each`),
     separator(true)
@@ -20391,7 +20391,7 @@ Grant ${role(settings.vanity.roleId)} when a member\u2019s custom status carries
     blocks2.push(
       section(
         `\`${word}\``,
-        button(`dumby:bard:vanity:del:${encodeURIComponent(word)}`, "", 4, false, "\u{1F5D1}\uFE0F")
+        button(`bard:vanity:del:${encodeURIComponent(word)}`, "", 4, false, "\u{1F5D1}\uFE0F")
       )
     );
   }
@@ -20438,7 +20438,7 @@ async function write(guildId, settings) {
 }
 var bardComponents = [
   {
-    customIdPrefix: "dumby:bard:toggle:",
+    customIdPrefix: "bard:toggle:",
     ack: "update",
     permissions: { rbac: "ADMIN" },
     deniedReason: "Managing BARD\u2019s axes needs Administrator.",
@@ -20453,7 +20453,7 @@ var bardComponents = [
     }
   },
   {
-    customIdPrefix: "dumby:bard:game:",
+    customIdPrefix: "bard:game:",
     ack: "update",
     permissions: { rbac: "ADMIN" },
     deniedReason: "Per-game roles need Administrator.",
@@ -20463,12 +20463,12 @@ var bardComponents = [
       if (gameId === void 0 || game === void 0) return { notice: "That game is not one BARD detects." };
       return blocks([
         ...gamingBlocks(await readSettings(invocation.guildId ?? "")),
-        actionRow([roleSelect(`dumby:bard:gamerole:${gameId}`, { placeholder: `Role for ${game.label}` })])
+        actionRow([roleSelect(`bard:gamerole:${gameId}`, { placeholder: `Role for ${game.label}` })])
       ]);
     }
   },
   {
-    customIdPrefix: "dumby:bard:gamerole:",
+    customIdPrefix: "bard:gamerole:",
     ack: "update",
     permissions: { rbac: "ADMIN" },
     deniedReason: "Per-game roles need Administrator.",
@@ -20486,11 +20486,11 @@ var bardComponents = [
     }
   },
   {
-    customIdPrefix: "dumby:bard:vanity:add",
+    customIdPrefix: "bard:vanity:add:",
     ack: "none",
     permissions: { rbac: "ADMIN" },
     deniedReason: "Maintaining keywords needs Administrator.",
-    build: async () => textInputModal("dumby:bard:vanity:save", "Add a vanity keyword", {
+    build: async () => textInputModal("bard:vanity:save:", "Add a vanity keyword", {
       customId: "word",
       label: "Word or phrase to detect in a custom status",
       style: "short",
@@ -20500,7 +20500,7 @@ var bardComponents = [
     })
   },
   {
-    customIdPrefix: "dumby:bard:vanity:save",
+    customIdPrefix: "bard:vanity:save:",
     ack: "update",
     permissions: { rbac: "ADMIN" },
     deniedReason: "Maintaining keywords needs Administrator.",
@@ -20514,7 +20514,7 @@ var bardComponents = [
     }
   },
   {
-    customIdPrefix: "dumby:bard:vanity:del:",
+    customIdPrefix: "bard:vanity:del:",
     ack: "update",
     permissions: { rbac: "ADMIN" },
     deniedReason: "Maintaining keywords needs Administrator.",
@@ -20792,7 +20792,7 @@ var bardEvents = [
 // src/manifest.generated.ts
 var manifest = {
   "name": "bard",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "description": "Mirror a member's roles to their live presence, voice, games and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",
@@ -20842,12 +20842,12 @@ var manifest = {
   "routes": [],
   "middleware": [],
   "components": [
-    "dumby:bard:toggle:",
-    "dumby:bard:game:",
-    "dumby:bard:gamerole:",
-    "dumby:bard:vanity:add",
-    "dumby:bard:vanity:save",
-    "dumby:bard:vanity:del:"
+    "bard:toggle:",
+    "bard:game:",
+    "bard:gamerole:",
+    "bard:vanity:add:",
+    "bard:vanity:save:",
+    "bard:vanity:del:"
   ],
   "migrations": [],
   "locales": [

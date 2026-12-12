@@ -45,7 +45,7 @@ async function write(guildId: string, settings: BardSettings): Promise<void> {
 
 export const bardComponents: readonly BardComponentHandler[] = [
   {
-    customIdPrefix: 'dumby:bard:toggle:',
+    customIdPrefix: 'bard:toggle:',
     ack: 'update',
     permissions: { rbac: 'ADMIN' },
     deniedReason: 'Managing BARD\u2019s axes needs Administrator.',
@@ -60,7 +60,7 @@ export const bardComponents: readonly BardComponentHandler[] = [
     },
   },
   {
-    customIdPrefix: 'dumby:bard:game:',
+    customIdPrefix: 'bard:game:',
     ack: 'update',
     permissions: { rbac: 'ADMIN' },
     deniedReason: 'Per-game roles need Administrator.',
@@ -70,12 +70,12 @@ export const bardComponents: readonly BardComponentHandler[] = [
       if (gameId === undefined || game === undefined) return { notice: 'That game is not one BARD detects.' };
       return blocks([
         ...gamingBlocks(await readSettings(invocation.guildId ?? '')),
-        actionRow([roleSelect(`dumby:bard:gamerole:${gameId}`, { placeholder: `Role for ${game.label}` })]),
+        actionRow([roleSelect(`bard:gamerole:${gameId}`, { placeholder: `Role for ${game.label}` })]),
       ]);
     },
   },
   {
-    customIdPrefix: 'dumby:bard:gamerole:',
+    customIdPrefix: 'bard:gamerole:',
     ack: 'update',
     permissions: { rbac: 'ADMIN' },
     deniedReason: 'Per-game roles need Administrator.',
@@ -93,12 +93,12 @@ export const bardComponents: readonly BardComponentHandler[] = [
     },
   },
   {
-    customIdPrefix: 'dumby:bard:vanity:add',
+    customIdPrefix: 'bard:vanity:add:',
     ack: 'none',
     permissions: { rbac: 'ADMIN' },
     deniedReason: 'Maintaining keywords needs Administrator.',
     build: async () =>
-      textInputModal('dumby:bard:vanity:save', 'Add a vanity keyword', {
+      textInputModal('bard:vanity:save:', 'Add a vanity keyword', {
         customId: 'word',
         label: 'Word or phrase to detect in a custom status',
         style: 'short',
@@ -108,7 +108,7 @@ export const bardComponents: readonly BardComponentHandler[] = [
       }),
   },
   {
-    customIdPrefix: 'dumby:bard:vanity:save',
+    customIdPrefix: 'bard:vanity:save:',
     ack: 'update',
     permissions: { rbac: 'ADMIN' },
     deniedReason: 'Maintaining keywords needs Administrator.',
@@ -122,7 +122,7 @@ export const bardComponents: readonly BardComponentHandler[] = [
     },
   },
   {
-    customIdPrefix: 'dumby:bard:vanity:del:',
+    customIdPrefix: 'bard:vanity:del:',
     ack: 'update',
     permissions: { rbac: 'ADMIN' },
     deniedReason: 'Maintaining keywords needs Administrator.',

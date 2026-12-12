@@ -24,7 +24,7 @@ export function stationBlocks(settings: BardSettings): Component[] {
     blocks.push(
       section(
         `${axis.emoji} **${axis.label}** — ${on(enabled)} · ${role(setting?.roleId)}`,
-        button(`dumby:bard:toggle:${axis.id}`, enabled ? 'Disable' : 'Enable', enabled ? 3 : 2),
+        button(`bard:toggle:${axis.id}`, enabled ? 'Disable' : 'Enable', enabled ? 3 : 2),
       ),
     );
   }
@@ -37,7 +37,7 @@ export function stationBlocks(settings: BardSettings): Component[] {
       blocks.push(
         section(
           `${axis.emoji} **${axis.label}** (bots) — ${on(enabled)} · ${role(setting?.roleId)}`,
-          button(`dumby:bard:toggle:${axis.id}:bots`, enabled ? 'Disable' : 'Enable', enabled ? 3 : 2),
+          button(`bard:toggle:${axis.id}:bots`, enabled ? 'Disable' : 'Enable', enabled ? 3 : 2),
         ),
       );
     }
@@ -60,7 +60,7 @@ export function gamingBlocks(settings: BardSettings): Component[] {
     blocks.push(
       section(
         `${game.emoji} **${game.label}** — ${configured ? `<@&${setting?.roleId}>` : 'no role'}`,
-        button(`dumby:bard:game:${game.id}`, configured ? 'Change role' : 'Set role', 1),
+        button(`bard:game:${game.id}`, configured ? 'Change role' : 'Set role', 1),
       ),
     );
   }
@@ -72,7 +72,7 @@ export function vanityBlocks(settings: BardSettings): Component[] {
   const blocks: Component[] = [
     section(
       `### Vanity\nGrant ${role(settings.vanity.roleId)} when a member\u2019s custom status carries one of these.`,
-      button('dumby:bard:vanity:add', 'List', 1),
+      button('bard:vanity:add:', 'List', 1),
     ),
     textDisplay(`${keywords.length}/${MAX_KEYWORDS} keywords · up to ${MAX_KEYWORD_LENGTH} characters each`),
     separator(true),
@@ -84,7 +84,7 @@ export function vanityBlocks(settings: BardSettings): Component[] {
     blocks.push(
       section(
         `\`${word}\``,
-        button(`dumby:bard:vanity:del:${encodeURIComponent(word)}`, '', 4, false, '🗑️'),
+        button(`bard:vanity:del:${encodeURIComponent(word)}`, '', 4, false, '🗑️'),
       ),
     );
   }
