@@ -1,6 +1,7 @@
 import { defineCommand } from '@quixotic_mnemonics/swastik';
 import { parseSettings } from '../station/settings.js';
 import { requireSurface } from '../station/writer.js';
+import { gamingBlocks } from '../station/blocks.js';
 
 export const gamingCommand = defineCommand({
   name: 'gaming',
@@ -12,6 +13,6 @@ export const gamingCommand = defineCommand({
   execute: async (_interaction, context) => {
     const guildId = context.identity.guildId ?? '';
     const settings = parseSettings(await requireSurface().read(guildId));
-    return { page: 'gaming', data: { settings } };
+    return { page: 'gaming', data: { blocks: gamingBlocks(settings) } };
   },
 });

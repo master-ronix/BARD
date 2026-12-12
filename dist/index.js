@@ -20131,106 +20131,6 @@ function requireSurface() {
   return surface;
 }
 
-// src/commands/station.ts
-var ROLE_OPTIONS = [
-  { name: "in-voice", description: "Role for members in a voice channel" },
-  { name: "playing", description: "Role for members playing anything" },
-  { name: "streaming", description: "Role for members streaming" },
-  { name: "watching", description: "Role for members watching" },
-  { name: "listening", description: "Role for members listening to Spotify" },
-  { name: "vibing", description: "Role for members whose status says vibing" },
-  { name: "chilling", description: "Role for members whose status says chilling" },
-  { name: "vanity", description: "Role granted for a vanity keyword" },
-  { name: "in-voice-bots", description: "Role for BOT accounts in a voice channel" }
-];
-var AXIS_OF = {
-  "in-voice": { axis: "inVc", bots: false },
-  playing: { axis: "playing", bots: false },
-  streaming: { axis: "streaming", bots: false },
-  watching: { axis: "watching", bots: false },
-  listening: { axis: "listening", bots: false },
-  vibing: { axis: "vibing", bots: false },
-  chilling: { axis: "chilling", bots: false },
-  vanity: { axis: "vanity", bots: false },
-  "in-voice-bots": { axis: "inVc", bots: true }
-};
-var stationCommand = defineCommand({
-  name: "station",
-  description: "Configure BARD\u2019s status roles and open the station panel",
-  pages: ["station"],
-  guildOnly: true,
-  ephemeral: true,
-  permissions: { rbac: "ADMIN" },
-  options: ROLE_OPTIONS.map((o) => ({
-    name: o.name,
-    description: o.description,
-    type: 8,
-    // Discord ApplicationCommandOptionType.Role
-    required: false
-  })),
-  execute: async (rawInteraction, context) => {
-    const interaction = rawInteraction;
-    const guildId = context.identity.guildId ?? "";
-    const surface2 = requireSurface();
-    const current = parseSettings(await surface2.read(guildId));
-    const passed = {};
-    for (const option of ROLE_OPTIONS) {
-      const picked = interaction.options.getRole(option.name);
-      if (picked !== null) passed[option.name] = picked.id;
-    }
-    let next = current;
-    const changed = [];
-    for (const [name, roleId] of Object.entries(passed)) {
-      const map2 = AXIS_OF[name];
-      if (map2 === void 0) continue;
-      if (map2.bots) {
-        const currentAxis = next.botAxes[map2.axis] ?? { enabled: false };
-        next = {
-          ...next,
-          botAxes: { ...next.botAxes, [map2.axis]: { enabled: currentAxis.enabled, roleId } }
-        };
-      } else {
-        next = setAxisRole(next, map2.axis, roleId);
-      }
-      changed.push(name);
-    }
-    if (changed.length > 0) {
-      await surface2.write(guildId, next);
-    }
-    return { page: "station", data: { settings: next, changed } };
-  }
-});
-
-// src/commands/gaming.ts
-var gamingCommand = defineCommand({
-  name: "gaming",
-  description: "Give each detected game its own role",
-  pages: ["gaming"],
-  guildOnly: true,
-  ephemeral: true,
-  permissions: { rbac: "ADMIN" },
-  execute: async (_interaction, context) => {
-    const guildId = context.identity.guildId ?? "";
-    const settings = parseSettings(await requireSurface().read(guildId));
-    return { page: "gaming", data: { settings } };
-  }
-});
-
-// src/commands/vanity.ts
-var vanityCommand = defineCommand({
-  name: "vanity",
-  description: "Maintain the keywords BARD looks for in a member\u2019s custom status",
-  pages: ["vanity"],
-  guildOnly: true,
-  ephemeral: true,
-  permissions: { rbac: "ADMIN" },
-  execute: async (_interaction, context) => {
-    const guildId = context.identity.guildId ?? "";
-    const settings = parseSettings(await requireSurface().read(guildId));
-    return { page: "vanity", data: { settings } };
-  }
-});
-
 // src/station/axes.ts
 var AXES = [
   { id: "inVc", label: "In voice", emoji: "\u{1F50A}", kind: "voice", forBots: true },
@@ -20348,6 +20248,106 @@ function vanityBlocks(settings) {
 }
 var AXES_FOR_STATION = AXES.filter((a) => a.kind !== "game" && a.kind !== "vanity");
 var BOT_AXES = AXES.filter((a) => a.forBots);
+
+// src/commands/station.ts
+var ROLE_OPTIONS = [
+  { name: "in-voice", description: "Role for members in a voice channel" },
+  { name: "playing", description: "Role for members playing anything" },
+  { name: "streaming", description: "Role for members streaming" },
+  { name: "watching", description: "Role for members watching" },
+  { name: "listening", description: "Role for members listening to Spotify" },
+  { name: "vibing", description: "Role for members whose status says vibing" },
+  { name: "chilling", description: "Role for members whose status says chilling" },
+  { name: "vanity", description: "Role granted for a vanity keyword" },
+  { name: "in-voice-bots", description: "Role for BOT accounts in a voice channel" }
+];
+var AXIS_OF = {
+  "in-voice": { axis: "inVc", bots: false },
+  playing: { axis: "playing", bots: false },
+  streaming: { axis: "streaming", bots: false },
+  watching: { axis: "watching", bots: false },
+  listening: { axis: "listening", bots: false },
+  vibing: { axis: "vibing", bots: false },
+  chilling: { axis: "chilling", bots: false },
+  vanity: { axis: "vanity", bots: false },
+  "in-voice-bots": { axis: "inVc", bots: true }
+};
+var stationCommand = defineCommand({
+  name: "station",
+  description: "Configure BARD\u2019s status roles and open the station panel",
+  pages: ["station"],
+  guildOnly: true,
+  ephemeral: true,
+  permissions: { rbac: "ADMIN" },
+  options: ROLE_OPTIONS.map((o) => ({
+    name: o.name,
+    description: o.description,
+    type: 8,
+    // Discord ApplicationCommandOptionType.Role
+    required: false
+  })),
+  execute: async (rawInteraction, context) => {
+    const interaction = rawInteraction;
+    const guildId = context.identity.guildId ?? "";
+    const surface2 = requireSurface();
+    const current = parseSettings(await surface2.read(guildId));
+    const passed = {};
+    for (const option of ROLE_OPTIONS) {
+      const picked = interaction.options.getRole(option.name);
+      if (picked !== null) passed[option.name] = picked.id;
+    }
+    let next = current;
+    const changed = [];
+    for (const [name, roleId] of Object.entries(passed)) {
+      const map2 = AXIS_OF[name];
+      if (map2 === void 0) continue;
+      if (map2.bots) {
+        const currentAxis = next.botAxes[map2.axis] ?? { enabled: false };
+        next = {
+          ...next,
+          botAxes: { ...next.botAxes, [map2.axis]: { enabled: currentAxis.enabled, roleId } }
+        };
+      } else {
+        next = setAxisRole(next, map2.axis, roleId);
+      }
+      changed.push(name);
+    }
+    if (changed.length > 0) {
+      await surface2.write(guildId, next);
+    }
+    return { page: "station", data: { blocks: stationBlocks(next) } };
+  }
+});
+
+// src/commands/gaming.ts
+var gamingCommand = defineCommand({
+  name: "gaming",
+  description: "Give each detected game its own role",
+  pages: ["gaming"],
+  guildOnly: true,
+  ephemeral: true,
+  permissions: { rbac: "ADMIN" },
+  execute: async (_interaction, context) => {
+    const guildId = context.identity.guildId ?? "";
+    const settings = parseSettings(await requireSurface().read(guildId));
+    return { page: "gaming", data: { blocks: gamingBlocks(settings) } };
+  }
+});
+
+// src/commands/vanity.ts
+var vanityCommand = defineCommand({
+  name: "vanity",
+  description: "Maintain the keywords BARD looks for in a member\u2019s custom status",
+  pages: ["vanity"],
+  guildOnly: true,
+  ephemeral: true,
+  permissions: { rbac: "ADMIN" },
+  execute: async (_interaction, context) => {
+    const guildId = context.identity.guildId ?? "";
+    const settings = parseSettings(await requireSurface().read(guildId));
+    return { page: "vanity", data: { blocks: vanityBlocks(settings) } };
+  }
+});
 
 // src/pages/station.page.ts
 var stationPage = definePage({
@@ -20743,7 +20743,7 @@ var bardEvents = [
 // src/manifest.generated.ts
 var manifest = {
   "name": "bard",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "description": "Mirror a member's roles to their live presence, voice, games and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",

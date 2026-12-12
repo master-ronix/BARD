@@ -1,6 +1,7 @@
 import { defineCommand } from '@quixotic_mnemonics/swastik';
 import { parseSettings, setAxisRole, type BardSettings } from '../station/settings.js';
 import { requireSurface } from '../station/writer.js';
+import { stationBlocks } from '../station/blocks.js';
 
 /** The Discord interaction surface this command uses. Narrowed, because the SDK hands `unknown`. */
 interface RoleInteraction {
@@ -76,6 +77,11 @@ export const stationCommand = defineCommand({
       await surface.write(guildId, next as unknown as Record<string, unknown>);
     }
 
-    return { page: 'station', data: { settings: next, changed } };
+    // THE COMMAND'S RETURNED `data` IS WHAT THE ROUTER RENDERS.
+    //
+    // `command-router.ts` does `const declaredPageData = declaredResponse?.data` and then reads
+    // `declaredPageData['blocks']`. A command that returns its own state object instead — `{ settings }` —
+    // attaches no blocks, and the framework stringifies that object into the panel: `[object Object]`.
+    return { page: 'station', data: { blocks: stationBlocks(next) } };
   },
 });
