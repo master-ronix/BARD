@@ -31,12 +31,28 @@ export interface ModuleEventHandler {
   readonly handle: (...args: readonly unknown[]) => Promise<void> | void;
 }
 
-/** The member a payload carries, tolerating the several shapes Discord sends. */
+/**
+ * The member a payload carries.
+ *
+ * Discord does NOT hand every event a member. `presenceUpdate` gives two PRESENCES and `voiceStateUpdate` gives
+ * two VOICE STATES; both carry the member one level down, as `.member`. Only `guildMemberUpdate` and
+ * `guildMemberAdd` give a member directly.
+ *
+ * The first version of this looked for `roles` on the payload itself, which a presence and a voice state do not
+ * have — so two of the four handlers silently did nothing, and no status role was ever assigned. The shape is
+ * read here, in one place, because it is the difference between a bot that works and one that looks like it does.
+ */
 const memberOf = (...candidates: readonly unknown[]): MemberLike | undefined => {
   for (const candidate of candidates) {
-    if (candidate !== null && typeof candidate === 'object' && 'roles' in candidate && 'guild' in candidate) {
-      return candidate as MemberLike;
+    if (candidate === null || typeof candidate !== 'object') continue;
+    const record = candidate as { member?: unknown; roles?: unknown; guild?: unknown };
+    // A presence or a voice state carries the member one level down.
+    const nested = record.member;
+    if (nested !== null && nested !== undefined && typeof nested === 'object' && 'roles' in (nested as object)) {
+      return nested as MemberLike;
     }
+    // A member payload carries its roles directly.
+    if ('roles' in record && 'guild' in record) return candidate as MemberLike;
   }
   return undefined;
 };

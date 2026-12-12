@@ -20697,9 +20697,13 @@ async function reconcile(member) {
 }
 var memberOf = (...candidates) => {
   for (const candidate of candidates) {
-    if (candidate !== null && typeof candidate === "object" && "roles" in candidate && "guild" in candidate) {
-      return candidate;
+    if (candidate === null || typeof candidate !== "object") continue;
+    const record2 = candidate;
+    const nested = record2.member;
+    if (nested !== null && nested !== void 0 && typeof nested === "object" && "roles" in nested) {
+      return nested;
     }
+    if ("roles" in record2 && "guild" in record2) return candidate;
   }
   return void 0;
 };
@@ -20739,7 +20743,7 @@ var bardEvents = [
 // src/manifest.generated.ts
 var manifest = {
   "name": "bard",
-  "version": "3.1.0",
+  "version": "3.1.1",
   "description": "Mirror a member's roles to their live presence, voice, games and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",
