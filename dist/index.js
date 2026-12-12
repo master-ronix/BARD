@@ -2093,12 +2093,12 @@ var $ZodCheck = /* @__PURE__ */ $constructor("$ZodCheck", (inst, def) => {
   inst._zod.def = def;
   (_a3 = inst._zod).onattach ?? (_a3.onattach = []);
 });
-var _whenHasSize = (payload) => {
-  const val = payload.value;
+var _whenHasSize = (payload2) => {
+  const val = payload2.value;
   return !nullish(val) && val.size !== void 0;
 };
-var _whenHasLength = (payload) => {
-  const val = payload.value;
+var _whenHasLength = (payload2) => {
+  const val = payload2.value;
   return !nullish(val) && val.length !== void 0;
 };
 var numericOriginMap = {
@@ -2109,15 +2109,15 @@ var numericOriginMap = {
 var $ZodCheckLessThan = /* @__PURE__ */ $constructor("$ZodCheckLessThan", (inst, def) => {
   $ZodCheck.init(inst, def);
   const origin = numericOriginMap[typeof def.value];
-  inst._zod.check = (payload) => {
-    if (def.inclusive ? payload.value <= def.value : payload.value < def.value) {
+  inst._zod.check = (payload2) => {
+    if (def.inclusive ? payload2.value <= def.value : payload2.value < def.value) {
       return;
     }
-    payload.issues.push({
-      origin: numericOriginMap[typeof payload.value] ?? origin,
+    payload2.issues.push({
+      origin: numericOriginMap[typeof payload2.value] ?? origin,
       code: "too_big",
       maximum: typeof def.value === "object" ? def.value.getTime() : def.value,
-      input: payload.value,
+      input: payload2.value,
       inclusive: def.inclusive,
       inst,
       continue: !def.abort
@@ -2127,15 +2127,15 @@ var $ZodCheckLessThan = /* @__PURE__ */ $constructor("$ZodCheckLessThan", (inst,
 var $ZodCheckGreaterThan = /* @__PURE__ */ $constructor("$ZodCheckGreaterThan", (inst, def) => {
   $ZodCheck.init(inst, def);
   const origin = numericOriginMap[typeof def.value];
-  inst._zod.check = (payload) => {
-    if (def.inclusive ? payload.value >= def.value : payload.value > def.value) {
+  inst._zod.check = (payload2) => {
+    if (def.inclusive ? payload2.value >= def.value : payload2.value > def.value) {
       return;
     }
-    payload.issues.push({
-      origin: numericOriginMap[typeof payload.value] ?? origin,
+    payload2.issues.push({
+      origin: numericOriginMap[typeof payload2.value] ?? origin,
       code: "too_small",
       minimum: typeof def.value === "object" ? def.value.getTime() : def.value,
-      input: payload.value,
+      input: payload2.value,
       inclusive: def.inclusive,
       inst,
       continue: !def.abort
@@ -2144,20 +2144,20 @@ var $ZodCheckGreaterThan = /* @__PURE__ */ $constructor("$ZodCheckGreaterThan", 
 });
 var $ZodCheckMultipleOf = /* @__PURE__ */ $constructor("$ZodCheckMultipleOf", (inst, def) => {
   $ZodCheck.init(inst, def);
-  inst._zod.check = (payload) => {
-    if (typeof payload.value !== typeof def.value)
+  inst._zod.check = (payload2) => {
+    if (typeof payload2.value !== typeof def.value)
       throw new Error("Cannot mix number and bigint in multiple_of check.");
-    const isMultiple = typeof payload.value === "bigint" ? (
+    const isMultiple = typeof payload2.value === "bigint" ? (
       // `value % 0n` throws, and nothing is a multiple of zero — the number branch already fails this way via NaN
-      def.value !== BigInt(0) && payload.value % def.value === BigInt(0)
-    ) : floatSafeRemainder(payload.value, def.value) === 0;
+      def.value !== BigInt(0) && payload2.value % def.value === BigInt(0)
+    ) : floatSafeRemainder(payload2.value, def.value) === 0;
     if (isMultiple)
       return;
-    payload.issues.push({
-      origin: typeof payload.value,
+    payload2.issues.push({
+      origin: typeof payload2.value,
       code: "not_multiple_of",
       divisor: def.value,
-      input: payload.value,
+      input: payload2.value,
       inst,
       continue: !def.abort
     });
@@ -2169,11 +2169,11 @@ var $ZodCheckNumberFormat = /* @__PURE__ */ $constructor("$ZodCheckNumberFormat"
   const isInt = def.format?.includes("int");
   const origin = isInt ? "int" : "number";
   const [minimum, maximum] = NUMBER_FORMAT_RANGES[def.format];
-  inst._zod.check = (payload) => {
-    const input2 = payload.value;
+  inst._zod.check = (payload2) => {
+    const input2 = payload2.value;
     if (isInt) {
       if (!Number.isInteger(input2)) {
-        payload.issues.push({
+        payload2.issues.push({
           expected: origin,
           format: def.format,
           code: "invalid_type",
@@ -2185,7 +2185,7 @@ var $ZodCheckNumberFormat = /* @__PURE__ */ $constructor("$ZodCheckNumberFormat"
       }
       if (!Number.isSafeInteger(input2)) {
         if (input2 > 0) {
-          payload.issues.push({
+          payload2.issues.push({
             input: input2,
             code: "too_big",
             maximum: Number.MAX_SAFE_INTEGER,
@@ -2196,7 +2196,7 @@ var $ZodCheckNumberFormat = /* @__PURE__ */ $constructor("$ZodCheckNumberFormat"
             continue: !def.abort
           });
         } else {
-          payload.issues.push({
+          payload2.issues.push({
             input: input2,
             code: "too_small",
             minimum: Number.MIN_SAFE_INTEGER,
@@ -2211,7 +2211,7 @@ var $ZodCheckNumberFormat = /* @__PURE__ */ $constructor("$ZodCheckNumberFormat"
       }
     }
     if (input2 < minimum) {
-      payload.issues.push({
+      payload2.issues.push({
         origin: "number",
         input: input2,
         code: "too_small",
@@ -2222,7 +2222,7 @@ var $ZodCheckNumberFormat = /* @__PURE__ */ $constructor("$ZodCheckNumberFormat"
       });
     }
     if (input2 > maximum) {
-      payload.issues.push({
+      payload2.issues.push({
         origin: "number",
         input: input2,
         code: "too_big",
@@ -2237,10 +2237,10 @@ var $ZodCheckNumberFormat = /* @__PURE__ */ $constructor("$ZodCheckNumberFormat"
 var $ZodCheckBigIntFormat = /* @__PURE__ */ $constructor("$ZodCheckBigIntFormat", (inst, def) => {
   $ZodCheck.init(inst, def);
   const [minimum, maximum] = BIGINT_FORMAT_RANGES[def.format];
-  inst._zod.check = (payload) => {
-    const input2 = payload.value;
+  inst._zod.check = (payload2) => {
+    const input2 = payload2.value;
     if (input2 < minimum) {
-      payload.issues.push({
+      payload2.issues.push({
         origin: "bigint",
         input: input2,
         code: "too_small",
@@ -2251,7 +2251,7 @@ var $ZodCheckBigIntFormat = /* @__PURE__ */ $constructor("$ZodCheckBigIntFormat"
       });
     }
     if (input2 > maximum) {
-      payload.issues.push({
+      payload2.issues.push({
         origin: "bigint",
         input: input2,
         code: "too_big",
@@ -2267,12 +2267,12 @@ var $ZodCheckMaxSize = /* @__PURE__ */ $constructor("$ZodCheckMaxSize", (inst, d
   var _a3;
   $ZodCheck.init(inst, def);
   (_a3 = inst._zod.def).when ?? (_a3.when = _whenHasSize);
-  inst._zod.check = (payload) => {
-    const input2 = payload.value;
+  inst._zod.check = (payload2) => {
+    const input2 = payload2.value;
     const size = input2.size;
     if (size <= def.maximum)
       return;
-    payload.issues.push({
+    payload2.issues.push({
       origin: getSizableOrigin(input2),
       code: "too_big",
       maximum: def.maximum,
@@ -2287,12 +2287,12 @@ var $ZodCheckMinSize = /* @__PURE__ */ $constructor("$ZodCheckMinSize", (inst, d
   var _a3;
   $ZodCheck.init(inst, def);
   (_a3 = inst._zod.def).when ?? (_a3.when = _whenHasSize);
-  inst._zod.check = (payload) => {
-    const input2 = payload.value;
+  inst._zod.check = (payload2) => {
+    const input2 = payload2.value;
     const size = input2.size;
     if (size >= def.minimum)
       return;
-    payload.issues.push({
+    payload2.issues.push({
       origin: getSizableOrigin(input2),
       code: "too_small",
       minimum: def.minimum,
@@ -2307,18 +2307,18 @@ var $ZodCheckSizeEquals = /* @__PURE__ */ $constructor("$ZodCheckSizeEquals", (i
   var _a3;
   $ZodCheck.init(inst, def);
   (_a3 = inst._zod.def).when ?? (_a3.when = _whenHasSize);
-  inst._zod.check = (payload) => {
-    const input2 = payload.value;
+  inst._zod.check = (payload2) => {
+    const input2 = payload2.value;
     const size = input2.size;
     if (size === def.size)
       return;
     const tooBig = size > def.size;
-    payload.issues.push({
+    payload2.issues.push({
       origin: getSizableOrigin(input2),
       ...tooBig ? { code: "too_big", maximum: def.size } : { code: "too_small", minimum: def.size },
       inclusive: true,
       exact: true,
-      input: payload.value,
+      input: payload2.value,
       inst,
       continue: !def.abort
     });
@@ -2328,14 +2328,14 @@ var $ZodCheckMaxLength = /* @__PURE__ */ $constructor("$ZodCheckMaxLength", (ins
   var _a3;
   $ZodCheck.init(inst, def);
   (_a3 = inst._zod.def).when ?? (_a3.when = _whenHasLength);
-  inst._zod.check = (payload) => {
-    const input2 = payload.value;
+  inst._zod.check = (payload2) => {
+    const input2 = payload2.value;
     const units = input2.length;
     const length = typeof input2 === "string" && units > def.maximum ? codePointLength(input2) : units;
     if (length <= def.maximum)
       return;
     const origin = getLengthableOrigin(input2);
-    payload.issues.push({
+    payload2.issues.push({
       origin,
       code: "too_big",
       maximum: def.maximum,
@@ -2350,14 +2350,14 @@ var $ZodCheckMinLength = /* @__PURE__ */ $constructor("$ZodCheckMinLength", (ins
   var _a3;
   $ZodCheck.init(inst, def);
   (_a3 = inst._zod.def).when ?? (_a3.when = _whenHasLength);
-  inst._zod.check = (payload) => {
-    const input2 = payload.value;
+  inst._zod.check = (payload2) => {
+    const input2 = payload2.value;
     const units = input2.length;
     const length = typeof input2 === "string" && units >= def.minimum && units < def.minimum * 2 ? codePointLength(input2) : units;
     if (length >= def.minimum)
       return;
     const origin = getLengthableOrigin(input2);
-    payload.issues.push({
+    payload2.issues.push({
       origin,
       code: "too_small",
       minimum: def.minimum,
@@ -2372,20 +2372,20 @@ var $ZodCheckLengthEquals = /* @__PURE__ */ $constructor("$ZodCheckLengthEquals"
   var _a3;
   $ZodCheck.init(inst, def);
   (_a3 = inst._zod.def).when ?? (_a3.when = _whenHasLength);
-  inst._zod.check = (payload) => {
-    const input2 = payload.value;
+  inst._zod.check = (payload2) => {
+    const input2 = payload2.value;
     const units = input2.length;
     const length = typeof input2 === "string" && units >= def.length && units <= def.length * 2 ? codePointLength(input2) : units;
     if (length === def.length)
       return;
     const origin = getLengthableOrigin(input2);
     const tooBig = length > def.length;
-    payload.issues.push({
+    payload2.issues.push({
       origin,
       ...tooBig ? { code: "too_big", maximum: def.length } : { code: "too_small", minimum: def.length },
       inclusive: true,
       exact: true,
-      input: payload.value,
+      input: payload2.value,
       inst,
       continue: !def.abort
     });
@@ -2395,15 +2395,15 @@ var $ZodCheckStringFormat = /* @__PURE__ */ $constructor("$ZodCheckStringFormat"
   var _a3, _b;
   $ZodCheck.init(inst, def);
   if (def.pattern)
-    (_a3 = inst._zod).check ?? (_a3.check = (payload) => {
+    (_a3 = inst._zod).check ?? (_a3.check = (payload2) => {
       def.pattern.lastIndex = 0;
-      if (def.pattern.test(payload.value))
+      if (def.pattern.test(payload2.value))
         return;
-      payload.issues.push({
+      payload2.issues.push({
         origin: "string",
         code: "invalid_format",
         format: def.format,
-        input: payload.value,
+        input: payload2.value,
         ...def.pattern ? { pattern: def.pattern.toString() } : {},
         inst,
         continue: !def.abort
@@ -2415,15 +2415,15 @@ var $ZodCheckStringFormat = /* @__PURE__ */ $constructor("$ZodCheckStringFormat"
 });
 var $ZodCheckRegex = /* @__PURE__ */ $constructor("$ZodCheckRegex", (inst, def) => {
   $ZodCheckStringFormat.init(inst, def);
-  inst._zod.check = (payload) => {
+  inst._zod.check = (payload2) => {
     def.pattern.lastIndex = 0;
-    if (def.pattern.test(payload.value))
+    if (def.pattern.test(payload2.value))
       return;
-    payload.issues.push({
+    payload2.issues.push({
       origin: "string",
       code: "invalid_format",
       format: "regex",
-      input: payload.value,
+      input: payload2.value,
       pattern: def.pattern.toString(),
       inst,
       continue: !def.abort
@@ -2443,15 +2443,15 @@ var $ZodCheckIncludes = /* @__PURE__ */ $constructor("$ZodCheckIncludes", (inst,
   const escapedRegex = escapeRegex(def.includes);
   const pattern = new RegExp(typeof def.position === "number" ? `^.{${def.position},}${escapedRegex}` : escapedRegex);
   def.pattern = pattern;
-  inst._zod.check = (payload) => {
-    if (payload.value.includes(def.includes, def.position))
+  inst._zod.check = (payload2) => {
+    if (payload2.value.includes(def.includes, def.position))
       return;
-    payload.issues.push({
+    payload2.issues.push({
       origin: "string",
       code: "invalid_format",
       format: "includes",
       includes: def.includes,
-      input: payload.value,
+      input: payload2.value,
       inst,
       continue: !def.abort
     });
@@ -2461,15 +2461,15 @@ var $ZodCheckStartsWith = /* @__PURE__ */ $constructor("$ZodCheckStartsWith", (i
   $ZodCheck.init(inst, def);
   const pattern = new RegExp(`^${escapeRegex(def.prefix)}.*`);
   def.pattern ?? (def.pattern = pattern);
-  inst._zod.check = (payload) => {
-    if (payload.value.startsWith(def.prefix))
+  inst._zod.check = (payload2) => {
+    if (payload2.value.startsWith(def.prefix))
       return;
-    payload.issues.push({
+    payload2.issues.push({
       origin: "string",
       code: "invalid_format",
       format: "starts_with",
       prefix: def.prefix,
-      input: payload.value,
+      input: payload2.value,
       inst,
       continue: !def.abort
     });
@@ -2479,36 +2479,36 @@ var $ZodCheckEndsWith = /* @__PURE__ */ $constructor("$ZodCheckEndsWith", (inst,
   $ZodCheck.init(inst, def);
   const pattern = new RegExp(`.*${escapeRegex(def.suffix)}$`);
   def.pattern ?? (def.pattern = pattern);
-  inst._zod.check = (payload) => {
-    if (payload.value.endsWith(def.suffix))
+  inst._zod.check = (payload2) => {
+    if (payload2.value.endsWith(def.suffix))
       return;
-    payload.issues.push({
+    payload2.issues.push({
       origin: "string",
       code: "invalid_format",
       format: "ends_with",
       suffix: def.suffix,
-      input: payload.value,
+      input: payload2.value,
       inst,
       continue: !def.abort
     });
   };
 });
-function handleCheckPropertyResult(result, payload, property) {
+function handleCheckPropertyResult(result, payload2, property) {
   if (result.issues.length) {
-    payload.issues.push(...prefixIssues(property, result.issues));
+    payload2.issues.push(...prefixIssues(property, result.issues));
   }
 }
 var $ZodCheckProperty = /* @__PURE__ */ $constructor("$ZodCheckProperty", (inst, def) => {
   $ZodCheck.init(inst, def);
-  inst._zod.check = (payload) => {
+  inst._zod.check = (payload2) => {
     const result = def.schema._zod.run({
-      value: payload.value[def.property],
+      value: payload2.value[def.property],
       issues: []
     }, {});
     if (result instanceof Promise) {
-      return result.then((result2) => handleCheckPropertyResult(result2, payload, def.property));
+      return result.then((result2) => handleCheckPropertyResult(result2, payload2, def.property));
     }
-    handleCheckPropertyResult(result, payload, def.property);
+    handleCheckPropertyResult(result, payload2, def.property);
     return;
   };
 });
@@ -2518,21 +2518,21 @@ var $ZodCheckProperties = /* @__PURE__ */ $constructor("$ZodCheckProperties", (i
     yield inst;
   });
   let entries;
-  inst._zod.check = (payload) => {
-    if (payload.value == null) {
-      payload.issues.push({ expected: "object", code: "invalid_type", input: payload.value, inst });
+  inst._zod.check = (payload2) => {
+    if (payload2.value == null) {
+      payload2.issues.push({ expected: "object", code: "invalid_type", input: payload2.value, inst });
       return void 0;
     }
     entries ?? (entries = Reflect.ownKeys(def.shape).map((key) => [key, def.shape[key]]));
-    const input2 = payload.value;
+    const input2 = payload2.value;
     let proms;
     for (const [key, schema] of entries) {
       const result = schema._zod.run({ value: input2[key], issues: [] }, {});
       if (result instanceof Promise) {
         proms ?? (proms = []);
-        proms.push(result.then((result2) => handleCheckPropertyResult(result2, payload, key)));
+        proms.push(result.then((result2) => handleCheckPropertyResult(result2, payload2, key)));
       } else {
-        handleCheckPropertyResult(result, payload, key);
+        handleCheckPropertyResult(result, payload2, key);
       }
     }
     if (proms)
@@ -2543,13 +2543,13 @@ var $ZodCheckProperties = /* @__PURE__ */ $constructor("$ZodCheckProperties", (i
 var $ZodCheckMimeType = /* @__PURE__ */ $constructor("$ZodCheckMimeType", (inst, def) => {
   $ZodCheck.init(inst, def);
   const mimeSet = new Set(def.mime);
-  inst._zod.check = (payload) => {
-    if (mimeSet.has(payload.value.type))
+  inst._zod.check = (payload2) => {
+    if (mimeSet.has(payload2.value.type))
       return;
-    payload.issues.push({
+    payload2.issues.push({
       code: "invalid_value",
       values: def.mime,
-      input: payload.value.type,
+      input: payload2.value.type,
       inst,
       continue: !def.abort
     });
@@ -2557,8 +2557,8 @@ var $ZodCheckMimeType = /* @__PURE__ */ $constructor("$ZodCheckMimeType", (inst,
 });
 var $ZodCheckOverwrite = /* @__PURE__ */ $constructor("$ZodCheckOverwrite", (inst, def) => {
   $ZodCheck.init(inst, def);
-  inst._zod.check = (payload) => {
-    payload.value = def.tx(payload.value);
+  inst._zod.check = (payload2) => {
+    payload2.value = def.tx(payload2.value);
   };
 });
 
@@ -2630,58 +2630,58 @@ var $ZodType = /* @__PURE__ */ $constructor("$ZodType", (inst, def) => {
       inst._zod.run = inst._zod.parse;
     });
   } else {
-    const runChecks = (payload, checks2, ctx) => {
-      if (payload.memo)
-        return payload;
-      let isAborted = aborted(payload);
+    const runChecks = (payload2, checks2, ctx) => {
+      if (payload2.memo)
+        return payload2;
+      let isAborted = aborted(payload2);
       let asyncResult;
       for (const ch of checks2) {
         if (ch._zod.def.when) {
-          if (explicitlyAborted(payload))
+          if (explicitlyAborted(payload2))
             continue;
-          const shouldRun = ch._zod.def.when(payload);
+          const shouldRun = ch._zod.def.when(payload2);
           if (!shouldRun)
             continue;
         } else if (isAborted) {
           continue;
         }
-        const currLen = payload.issues.length;
-        const _ = ch._zod.check(payload);
+        const currLen = payload2.issues.length;
+        const _ = ch._zod.check(payload2);
         if (_ instanceof Promise && ctx?.async === false) {
           throw new $ZodAsyncError();
         }
         if (asyncResult || _ instanceof Promise) {
           asyncResult = (asyncResult ?? Promise.resolve()).then(async () => {
             await _;
-            const nextLen = payload.issues.length;
+            const nextLen = payload2.issues.length;
             if (nextLen === currLen)
               return;
-            attachSchema(payload.issues, currLen, inst);
+            attachSchema(payload2.issues, currLen, inst);
             if (!isAborted)
-              isAborted = aborted(payload, currLen);
+              isAborted = aborted(payload2, currLen);
           });
         } else {
-          const nextLen = payload.issues.length;
+          const nextLen = payload2.issues.length;
           if (nextLen === currLen)
             continue;
-          attachSchema(payload.issues, currLen, inst);
+          attachSchema(payload2.issues, currLen, inst);
           if (!isAborted)
-            isAborted = aborted(payload, currLen);
+            isAborted = aborted(payload2, currLen);
         }
       }
       if (asyncResult) {
         return asyncResult.then(() => {
-          return payload;
+          return payload2;
         });
       }
-      return payload;
+      return payload2;
     };
-    const handleCanaryResult = (canary, payload, ctx) => {
+    const handleCanaryResult = (canary, payload2, ctx) => {
       if (aborted(canary)) {
         canary.aborted = true;
         return canary;
       }
-      const checkResult = runChecks(payload, checks, ctx);
+      const checkResult = runChecks(payload2, checks, ctx);
       if (checkResult instanceof Promise) {
         if (ctx.async === false)
           throw new $ZodAsyncError();
@@ -2689,20 +2689,20 @@ var $ZodType = /* @__PURE__ */ $constructor("$ZodType", (inst, def) => {
       }
       return inst._zod.parse(checkResult, ctx);
     };
-    inst._zod.run = (payload, ctx) => {
+    inst._zod.run = (payload2, ctx) => {
       if (ctx.skipChecks) {
-        return inst._zod.parse(payload, ctx);
+        return inst._zod.parse(payload2, ctx);
       }
       if (ctx.direction === "backward") {
-        const canary = inst._zod.parse({ value: payload.value, issues: [] }, { ...ctx, skipChecks: true });
+        const canary = inst._zod.parse({ value: payload2.value, issues: [] }, { ...ctx, skipChecks: true });
         if (canary instanceof Promise) {
           return canary.then((canary2) => {
-            return handleCanaryResult(canary2, payload, ctx);
+            return handleCanaryResult(canary2, payload2, ctx);
           });
         }
-        return handleCanaryResult(canary, payload, ctx);
+        return handleCanaryResult(canary, payload2, ctx);
       }
-      const result = inst._zod.parse(payload, ctx);
+      const result = inst._zod.parse(payload2, ctx);
       if (result instanceof Promise) {
         if (ctx.async === false)
           throw new $ZodAsyncError();
@@ -2744,21 +2744,21 @@ function standardProps(inst) {
 var $ZodString = /* @__PURE__ */ $constructor("$ZodString", (inst, def) => {
   $ZodType.init(inst, def);
   inst._zod.pattern = def.pattern ?? anyString;
-  inst._zod.parse = (payload, _) => {
+  inst._zod.parse = (payload2, _) => {
     if (def.coerce)
       try {
-        payload.value = String(payload.value);
+        payload2.value = String(payload2.value);
       } catch (_2) {
       }
-    if (typeof payload.value === "string")
-      return payload;
-    payload.issues.push({
+    if (typeof payload2.value === "string")
+      return payload2;
+    payload2.issues.push({
       expected: "string",
       code: "invalid_type",
-      input: payload.value,
+      input: payload2.value,
       inst
     });
-    return payload;
+    return payload2;
   };
 });
 var $ZodStringFormat = /* @__PURE__ */ $constructor("$ZodStringFormat", (inst, def) => {
@@ -2840,64 +2840,64 @@ function urlProtocolOk(url2, protocol) {
 }
 var $ZodURL = /* @__PURE__ */ $constructor("$ZodURL", (inst, def) => {
   $ZodStringFormat.init(inst, def);
-  inst._zod.check = (payload) => {
+  inst._zod.check = (payload2) => {
     try {
-      const trimmed = payload.value.trim();
+      const trimmed = payload2.value.trim();
       const url2 = validateURL(trimmed, def);
       if (url2 === URL_BAD_FORMAT) {
-        payload.issues.push({
+        payload2.issues.push({
           code: "invalid_format",
           format: "url",
           note: "Invalid URL format",
-          input: payload.value,
+          input: payload2.value,
           inst,
           continue: !def.abort
         });
         return;
       }
       if (url2 === URL_UNPARSEABLE) {
-        payload.issues.push({
+        payload2.issues.push({
           code: "invalid_format",
           format: "url",
-          input: payload.value,
+          input: payload2.value,
           inst,
           continue: !def.abort
         });
         return;
       }
       if (url2 === true) {
-        payload.value = stripTabAndNewline(trimmed);
+        payload2.value = stripTabAndNewline(trimmed);
         return;
       }
       if (def.hostname && !urlHostnameOk(url2, def.hostname)) {
-        payload.issues.push({
+        payload2.issues.push({
           code: "invalid_format",
           format: "url",
           note: "Invalid hostname",
           pattern: def.hostname.source,
-          input: payload.value,
+          input: payload2.value,
           inst,
           continue: !def.abort
         });
       }
       if (def.protocol && !urlProtocolOk(url2, def.protocol)) {
-        payload.issues.push({
+        payload2.issues.push({
           code: "invalid_format",
           format: "url",
           note: "Invalid protocol",
           pattern: def.protocol.source,
-          input: payload.value,
+          input: payload2.value,
           inst,
           continue: !def.abort
         });
       }
-      payload.value = def.normalize ? url2.href : stripTabAndNewline(trimmed);
+      payload2.value = def.normalize ? url2.href : stripTabAndNewline(trimmed);
       return;
     } catch (_) {
-      payload.issues.push({
+      payload2.issues.push({
         code: "invalid_format",
         format: "url",
-        input: payload.value,
+        input: payload2.value,
         inst,
         continue: !def.abort
       });
@@ -2963,12 +2963,12 @@ function isValidIPv6(value) {
 var $ZodIPv6 = /* @__PURE__ */ $constructor("$ZodIPv6", (inst, def) => {
   def.pattern ?? (def.pattern = ipv6);
   $ZodStringFormat.init(inst, def);
-  inst._zod.check = (payload) => {
-    if (!isValidIPv6(payload.value)) {
-      payload.issues.push({
+  inst._zod.check = (payload2) => {
+    if (!isValidIPv6(payload2.value)) {
+      payload2.issues.push({
         code: "invalid_format",
         format: "ipv6",
-        input: payload.value,
+        input: payload2.value,
         inst,
         continue: !def.abort
       });
@@ -3000,12 +3000,12 @@ function isValidCIDRv6(value) {
 var $ZodCIDRv6 = /* @__PURE__ */ $constructor("$ZodCIDRv6", (inst, def) => {
   def.pattern ?? (def.pattern = cidrv6);
   $ZodStringFormat.init(inst, def);
-  inst._zod.check = (payload) => {
-    if (!isValidCIDRv6(payload.value)) {
-      payload.issues.push({
+  inst._zod.check = (payload2) => {
+    if (!isValidCIDRv6(payload2.value)) {
+      payload2.issues.push({
         code: "invalid_format",
         format: "cidrv6",
-        input: payload.value,
+        input: payload2.value,
         inst,
         continue: !def.abort
       });
@@ -3030,13 +3030,13 @@ var base64Charset = /^[0-9a-zA-Z+/]*={0,2}$/;
 var $ZodBase64 = /* @__PURE__ */ $constructor("$ZodBase64", (inst, def) => {
   def.pattern ?? (def.pattern = base64Charset);
   $ZodStringFormat.init(inst, def);
-  inst._zod.check = (payload) => {
-    if (isValidBase64(payload.value))
+  inst._zod.check = (payload2) => {
+    if (isValidBase64(payload2.value))
       return;
-    payload.issues.push({
+    payload2.issues.push({
       code: "invalid_format",
       format: "base64",
-      input: payload.value,
+      input: payload2.value,
       inst,
       continue: !def.abort
     });
@@ -3053,13 +3053,13 @@ function isValidBase64URL(data) {
 var $ZodBase64URL = /* @__PURE__ */ $constructor("$ZodBase64URL", (inst, def) => {
   def.pattern ?? (def.pattern = base64urlCharset);
   $ZodStringFormat.init(inst, def);
-  inst._zod.check = (payload) => {
-    if (isValidBase64URL(payload.value))
+  inst._zod.check = (payload2) => {
+    if (isValidBase64URL(payload2.value))
       return;
-    payload.issues.push({
+    payload2.issues.push({
       code: "invalid_format",
       format: "base64url",
-      input: payload.value,
+      input: payload2.value,
       inst,
       continue: !def.abort
     });
@@ -3089,13 +3089,13 @@ function isValidCreditCard(input2) {
 var $ZodCreditCard = /* @__PURE__ */ $constructor("$ZodCreditCard", (inst, def) => {
   def.pattern ?? (def.pattern = creditCard);
   $ZodStringFormat.init(inst, def);
-  inst._zod.check = (payload) => {
-    if (isValidCreditCard(payload.value))
+  inst._zod.check = (payload2) => {
+    if (isValidCreditCard(payload2.value))
       return;
-    payload.issues.push({
+    payload2.issues.push({
       code: "invalid_format",
       format: "credit_card",
-      input: payload.value,
+      input: payload2.value,
       inst,
       continue: !def.abort
     });
@@ -3122,13 +3122,13 @@ function isValidIBAN(input2) {
 var $ZodIBAN = /* @__PURE__ */ $constructor("$ZodIBAN", (inst, def) => {
   def.pattern ?? (def.pattern = iban);
   $ZodStringFormat.init(inst, def);
-  inst._zod.check = (payload) => {
-    if (isValidIBAN(payload.value))
+  inst._zod.check = (payload2) => {
+    if (isValidIBAN(payload2.value))
       return;
-    payload.issues.push({
+    payload2.issues.push({
       code: "invalid_format",
       format: "iban",
-      input: payload.value,
+      input: payload2.value,
       inst,
       continue: !def.abort
     });
@@ -3156,13 +3156,13 @@ function isValidJWT(token, algorithm = null) {
 }
 var $ZodJWT = /* @__PURE__ */ $constructor("$ZodJWT", (inst, def) => {
   $ZodStringFormat.init(inst, def);
-  inst._zod.check = (payload) => {
-    if (isValidJWT(payload.value, def.alg))
+  inst._zod.check = (payload2) => {
+    if (isValidJWT(payload2.value, def.alg))
       return;
-    payload.issues.push({
+    payload2.issues.push({
       code: "invalid_format",
       format: "jwt",
-      input: payload.value,
+      input: payload2.value,
       inst,
       continue: !def.abort
     });
@@ -3170,13 +3170,13 @@ var $ZodJWT = /* @__PURE__ */ $constructor("$ZodJWT", (inst, def) => {
 });
 var $ZodCustomStringFormat = /* @__PURE__ */ $constructor("$ZodCustomStringFormat", (inst, def) => {
   $ZodStringFormat.init(inst, def);
-  inst._zod.check = (payload) => {
-    if (def.fn(payload.value))
+  inst._zod.check = (payload2) => {
+    if (def.fn(payload2.value))
       return;
-    payload.issues.push({
+    payload2.issues.push({
       code: "invalid_format",
       format: def.format,
-      input: payload.value,
+      input: payload2.value,
       inst,
       continue: !def.abort
     });
@@ -3185,25 +3185,25 @@ var $ZodCustomStringFormat = /* @__PURE__ */ $constructor("$ZodCustomStringForma
 var $ZodNumber = /* @__PURE__ */ $constructor("$ZodNumber", (inst, def) => {
   $ZodType.init(inst, def);
   inst._zod.pattern = number;
-  inst._zod.parse = (payload, _ctx) => {
+  inst._zod.parse = (payload2, _ctx) => {
     if (def.coerce)
       try {
-        payload.value = Number(payload.value);
+        payload2.value = Number(payload2.value);
       } catch (_) {
       }
-    const input2 = payload.value;
+    const input2 = payload2.value;
     if (typeof input2 === "number" && !Number.isNaN(input2) && Number.isFinite(input2)) {
-      return payload;
+      return payload2;
     }
     const received = typeof input2 === "number" ? Number.isNaN(input2) ? "NaN" : !Number.isFinite(input2) ? String(input2) : void 0 : void 0;
-    payload.issues.push({
+    payload2.issues.push({
       expected: "number",
       code: "invalid_type",
       input: input2,
       inst,
       ...received ? { received } : {}
     });
-    return payload;
+    return payload2;
   };
 });
 var $ZodNumberFormat = /* @__PURE__ */ $constructor("$ZodNumberFormat", (inst, def) => {
@@ -3213,42 +3213,42 @@ var $ZodNumberFormat = /* @__PURE__ */ $constructor("$ZodNumberFormat", (inst, d
 var $ZodBoolean = /* @__PURE__ */ $constructor("$ZodBoolean", (inst, def) => {
   $ZodType.init(inst, def);
   inst._zod.pattern = boolean;
-  inst._zod.parse = (payload, _ctx) => {
+  inst._zod.parse = (payload2, _ctx) => {
     if (def.coerce)
       try {
-        payload.value = Boolean(payload.value);
+        payload2.value = Boolean(payload2.value);
       } catch (_) {
       }
-    const input2 = payload.value;
+    const input2 = payload2.value;
     if (typeof input2 === "boolean")
-      return payload;
-    payload.issues.push({
+      return payload2;
+    payload2.issues.push({
       expected: "boolean",
       code: "invalid_type",
       input: input2,
       inst
     });
-    return payload;
+    return payload2;
   };
 });
 var $ZodBigInt = /* @__PURE__ */ $constructor("$ZodBigInt", (inst, def) => {
   $ZodType.init(inst, def);
   inst._zod.pattern = bigint;
-  inst._zod.parse = (payload, _ctx) => {
+  inst._zod.parse = (payload2, _ctx) => {
     if (def.coerce)
       try {
-        payload.value = BigInt(payload.value);
+        payload2.value = BigInt(payload2.value);
       } catch (_) {
       }
-    if (typeof payload.value === "bigint")
-      return payload;
-    payload.issues.push({
+    if (typeof payload2.value === "bigint")
+      return payload2;
+    payload2.issues.push({
       expected: "bigint",
       code: "invalid_type",
-      input: payload.value,
+      input: payload2.value,
       inst
     });
-    return payload;
+    return payload2;
   };
 });
 var $ZodBigIntFormat = /* @__PURE__ */ $constructor("$ZodBigIntFormat", (inst, def) => {
@@ -3257,110 +3257,110 @@ var $ZodBigIntFormat = /* @__PURE__ */ $constructor("$ZodBigIntFormat", (inst, d
 });
 var $ZodSymbol = /* @__PURE__ */ $constructor("$ZodSymbol", (inst, def) => {
   $ZodType.init(inst, def);
-  inst._zod.parse = (payload, _ctx) => {
-    const input2 = payload.value;
+  inst._zod.parse = (payload2, _ctx) => {
+    const input2 = payload2.value;
     if (typeof input2 === "symbol")
-      return payload;
-    payload.issues.push({
+      return payload2;
+    payload2.issues.push({
       expected: "symbol",
       code: "invalid_type",
       input: input2,
       inst
     });
-    return payload;
+    return payload2;
   };
 });
 var $ZodUndefined = /* @__PURE__ */ $constructor("$ZodUndefined", (inst, def) => {
   $ZodType.init(inst, def);
   inst._zod.pattern = _undefined;
   inst._zod.values = /* @__PURE__ */ new Set([void 0]);
-  inst._zod.parse = (payload, _ctx) => {
-    const input2 = payload.value;
+  inst._zod.parse = (payload2, _ctx) => {
+    const input2 = payload2.value;
     if (typeof input2 === "undefined")
-      return payload;
-    payload.issues.push({
+      return payload2;
+    payload2.issues.push({
       expected: "undefined",
       code: "invalid_type",
       input: input2,
       inst
     });
-    return payload;
+    return payload2;
   };
 });
 var $ZodNull = /* @__PURE__ */ $constructor("$ZodNull", (inst, def) => {
   $ZodType.init(inst, def);
   inst._zod.pattern = _null;
   inst._zod.values = /* @__PURE__ */ new Set([null]);
-  inst._zod.parse = (payload, _ctx) => {
-    const input2 = payload.value;
+  inst._zod.parse = (payload2, _ctx) => {
+    const input2 = payload2.value;
     if (input2 === null)
-      return payload;
-    payload.issues.push({
+      return payload2;
+    payload2.issues.push({
       expected: "null",
       code: "invalid_type",
       input: input2,
       inst
     });
-    return payload;
+    return payload2;
   };
 });
 var $ZodAny = /* @__PURE__ */ $constructor("$ZodAny", (inst, def) => {
   $ZodType.init(inst, def);
-  inst._zod.parse = (payload) => payload;
+  inst._zod.parse = (payload2) => payload2;
 });
 var $ZodUnknown = /* @__PURE__ */ $constructor("$ZodUnknown", (inst, def) => {
   $ZodType.init(inst, def);
-  inst._zod.parse = (payload) => payload;
+  inst._zod.parse = (payload2) => payload2;
 });
 var $ZodNever = /* @__PURE__ */ $constructor("$ZodNever", (inst, def) => {
   $ZodType.init(inst, def);
-  inst._zod.parse = (payload, _ctx) => {
-    payload.issues.push({
+  inst._zod.parse = (payload2, _ctx) => {
+    payload2.issues.push({
       expected: "never",
       code: "invalid_type",
-      input: payload.value,
+      input: payload2.value,
       inst
     });
-    return payload;
+    return payload2;
   };
 });
 var $ZodVoid = /* @__PURE__ */ $constructor("$ZodVoid", (inst, def) => {
   $ZodType.init(inst, def);
-  inst._zod.parse = (payload, _ctx) => {
-    const input2 = payload.value;
+  inst._zod.parse = (payload2, _ctx) => {
+    const input2 = payload2.value;
     if (typeof input2 === "undefined")
-      return payload;
-    payload.issues.push({
+      return payload2;
+    payload2.issues.push({
       expected: "void",
       code: "invalid_type",
       input: input2,
       inst
     });
-    return payload;
+    return payload2;
   };
 });
 var $ZodDate = /* @__PURE__ */ $constructor("$ZodDate", (inst, def) => {
   $ZodType.init(inst, def);
-  inst._zod.parse = (payload, _ctx) => {
+  inst._zod.parse = (payload2, _ctx) => {
     if (def.coerce) {
       try {
-        payload.value = new Date(payload.value);
+        payload2.value = new Date(payload2.value);
       } catch (_err) {
       }
     }
-    const input2 = payload.value;
+    const input2 = payload2.value;
     const isDate = input2 instanceof Date;
     const isValidDate = isDate && !Number.isNaN(input2.getTime());
     if (isValidDate)
-      return payload;
-    payload.issues.push({
+      return payload2;
+    payload2.issues.push({
       expected: "date",
       code: "invalid_type",
       input: input2,
       ...isDate ? { received: "Invalid Date" } : {},
       inst
     });
-    return payload;
+    return payload2;
   };
 });
 function capSize(inst, size) {
@@ -3369,20 +3369,20 @@ function capSize(inst, size) {
     return;
   const cap = Math.min(...caps.map((c) => c[0]));
   const parse3 = inst._zod.parse;
-  inst._zod.parse = (payload, ctx) => {
-    const n = size(payload.value);
+  inst._zod.parse = (payload2, ctx) => {
+    const n = size(payload2.value);
     if (n > cap && !ctx?.skipChecks && ctx?.direction !== "backward") {
       for (const [max, ch] of sizeCaps(inst._zod.def.checks)) {
-        if (n > max && ch._zod.def.when(payload)) {
-          const start = payload.issues.length;
-          ch._zod.check(payload);
-          payload.issues[start].continue = false;
-          attachSchema(payload.issues, start, inst);
-          return payload;
+        if (n > max && ch._zod.def.when(payload2)) {
+          const start = payload2.issues.length;
+          ch._zod.check(payload2);
+          payload2.issues[start].continue = false;
+          attachSchema(payload2.issues, start, inst);
+          return payload2;
         }
       }
     }
-    return parse3(payload, ctx);
+    return parse3(payload2, ctx);
   };
 }
 var arraySize = (input2) => Array.isArray(input2) ? input2.length : -1;
@@ -3398,18 +3398,18 @@ var $ZodArray = /* @__PURE__ */ $constructor("$ZodArray", (inst, def) => {
   $ZodType.init(inst, def);
   const memo2 = globalConfig.memoizer;
   memo2?.attach(inst);
-  inst._zod.parse = (payload, ctx) => {
-    const input2 = payload.value;
+  inst._zod.parse = (payload2, ctx) => {
+    const input2 = payload2.value;
     if (!Array.isArray(input2)) {
-      payload.issues.push({
+      payload2.issues.push({
         expected: "array",
         code: "invalid_type",
         input: input2,
         inst
       });
-      return payload;
+      return payload2;
     }
-    payload.value = memo2 ? memo2.alloc(inst, payload, Array(input2.length), ctx) : Array(input2.length);
+    payload2.value = memo2 ? memo2.alloc(inst, payload2, Array(input2.length), ctx) : Array(input2.length);
     const proms = [];
     const abortEarly = ctx?.abortEarly;
     for (let i = 0; i < input2.length; i++) {
@@ -3419,17 +3419,17 @@ var $ZodArray = /* @__PURE__ */ $constructor("$ZodArray", (inst, def) => {
         issues: []
       }, ctx);
       if (result instanceof Promise) {
-        proms.push(result.then((result2) => handleArrayResult(result2, payload, i)));
+        proms.push(result.then((result2) => handleArrayResult(result2, payload2, i)));
       } else {
-        handleArrayResult(result, payload, i);
+        handleArrayResult(result, payload2, i);
         if (abortEarly && result.issues.length !== 0 && aborted(result))
           break;
       }
     }
     if (proms.length) {
-      return Promise.all(proms).then(() => payload);
+      return Promise.all(proms).then(() => payload2);
     }
-    return payload;
+    return payload2;
   };
   capSize(inst, arraySize);
 });
@@ -3486,7 +3486,7 @@ function normalizeDef(def) {
     optionalKeys: new Set(okeys)
   };
 }
-function handleCatchall(proms, input2, payload, ctx, def, inst, abortEarly) {
+function handleCatchall(proms, input2, payload2, ctx, def, inst, abortEarly) {
   const unrecognized = [];
   const keySet = def.keySet;
   const _catchall = def.catchall._zod;
@@ -3495,10 +3495,10 @@ function handleCatchall(proms, input2, payload, ctx, def, inst, abortEarly) {
   const optout = _catchall.optout;
   let seen = 0;
   for (const key in input2) {
-    if (abortEarly && payload.issues.length !== seen) {
-      if (aborted(payload, seen))
+    if (abortEarly && payload2.issues.length !== seen) {
+      if (aborted(payload2, seen))
         break;
-      seen = payload.issues.length;
+      seen = payload2.issues.length;
     }
     if (keySet.has(key))
       continue;
@@ -3513,13 +3513,13 @@ function handleCatchall(proms, input2, payload, ctx, def, inst, abortEarly) {
     }
     const r = _catchall.run({ value: input2[key], issues: [] }, ctx);
     if (r instanceof Promise) {
-      proms.push(r.then((r2) => handlePropertyResult(r2, payload, key, input2, optin, optout)));
+      proms.push(r.then((r2) => handlePropertyResult(r2, payload2, key, input2, optin, optout)));
     } else {
-      handlePropertyResult(r, payload, key, input2, optin, optout);
+      handlePropertyResult(r, payload2, key, input2, optin, optout);
     }
   }
   if (unrecognized.length) {
-    payload.issues.push({
+    payload2.issues.push({
       code: "unrecognized_keys",
       keys: unrecognized,
       input: input2,
@@ -3529,9 +3529,9 @@ function handleCatchall(proms, input2, payload, ctx, def, inst, abortEarly) {
     });
   }
   if (!proms.length)
-    return payload;
+    return payload2;
   return Promise.all(proms).then(() => {
-    return payload;
+    return payload2;
   });
 }
 var $ZodObject = /* @__PURE__ */ $constructor("$ZodObject", (inst, def) => {
@@ -3571,28 +3571,28 @@ var $ZodObject = /* @__PURE__ */ $constructor("$ZodObject", (inst, def) => {
   let value;
   const memo2 = globalConfig.memoizer;
   memo2?.attach(inst);
-  inst._zod.parse = (payload, ctx) => {
+  inst._zod.parse = (payload2, ctx) => {
     value ?? (value = _normalized.value);
-    const input2 = payload.value;
+    const input2 = payload2.value;
     if (!isObject2(input2)) {
-      payload.issues.push({
+      payload2.issues.push({
         expected: "object",
         code: "invalid_type",
         input: input2,
         inst
       });
-      return payload;
+      return payload2;
     }
-    payload.value = memo2 ? memo2.alloc(inst, payload, {}, ctx) : {};
+    payload2.value = memo2 ? memo2.alloc(inst, payload2, {}, ctx) : {};
     const proms = [];
     const shape = value.shape;
     const abortEarly = ctx?.abortEarly;
-    let seen = payload.issues.length;
+    let seen = payload2.issues.length;
     for (const key of value.allKeys) {
-      if (abortEarly && payload.issues.length !== seen) {
-        if (aborted(payload, seen))
+      if (abortEarly && payload2.issues.length !== seen) {
+        if (aborted(payload2, seen))
           break;
-        seen = payload.issues.length;
+        seen = payload2.issues.length;
       }
       if (key === "__proto__")
         continue;
@@ -3601,15 +3601,15 @@ var $ZodObject = /* @__PURE__ */ $constructor("$ZodObject", (inst, def) => {
       const optout = el._zod.optout;
       const r = el._zod.run({ value: input2[key], issues: [] }, ctx);
       if (r instanceof Promise) {
-        proms.push(r.then((r2) => handlePropertyResult(r2, payload, key, input2, optin, optout)));
+        proms.push(r.then((r2) => handlePropertyResult(r2, payload2, key, input2, optin, optout)));
       } else {
-        handlePropertyResult(r, payload, key, input2, optin, optout);
+        handlePropertyResult(r, payload2, key, input2, optin, optout);
       }
     }
     if (!catchall) {
-      return proms.length ? Promise.all(proms).then(() => payload) : payload;
+      return proms.length ? Promise.all(proms).then(() => payload2) : payload2;
     }
-    return handleCatchall(proms, input2, payload, ctx, _normalized.value, inst, abortEarly === true);
+    return handleCatchall(proms, input2, payload2, ctx, _normalized.value, inst, abortEarly === true);
   };
 });
 var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) => {
@@ -3716,27 +3716,27 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) =>
   const fastEnabled = jit && allowsEval2.value;
   const catchall = def.catchall;
   let value;
-  inst._zod.parse = (payload, ctx) => {
+  inst._zod.parse = (payload2, ctx) => {
     value ?? (value = _normalized.value);
-    const input2 = payload.value;
+    const input2 = payload2.value;
     if (!isObject2(input2)) {
-      payload.issues.push({
+      payload2.issues.push({
         expected: "object",
         code: "invalid_type",
         input: input2,
         inst
       });
-      return payload;
+      return payload2;
     }
     if (jit && fastEnabled && ctx?.async === false && ctx.jitless !== true) {
       if (!fastpass)
         fastpass = generateFastpass(def.shape);
-      payload = fastpass(payload, ctx);
+      payload2 = fastpass(payload2, ctx);
       if (!catchall)
-        return payload;
-      return handleCatchall([], input2, payload, ctx, value, inst, ctx?.abortEarly === true);
+        return payload2;
+      return handleCatchall([], input2, payload2, ctx, value, inst, ctx?.abortEarly === true);
     }
-    return superParse(payload, ctx);
+    return superParse(payload2, ctx);
   };
 });
 function handleUnionResults(results, final, inst, ctx) {
@@ -3777,15 +3777,15 @@ var $ZodUnion = /* @__PURE__ */ $constructor("$ZodUnion", (inst, def) => {
     return void 0;
   });
   const first = def.options.length === 1 ? def.options[0]._zod.run : null;
-  inst._zod.parse = (payload, ctx) => {
+  inst._zod.parse = (payload2, ctx) => {
     if (first) {
-      return first(payload, ctx);
+      return first(payload2, ctx);
     }
     let async = false;
     const results = [];
     for (const option of def.options) {
       const result = option._zod.run({
-        value: payload.value,
+        value: payload2.value,
         issues: []
       }, ctx);
       if (result instanceof Promise) {
@@ -3798,9 +3798,9 @@ var $ZodUnion = /* @__PURE__ */ $constructor("$ZodUnion", (inst, def) => {
       }
     }
     if (!async)
-      return handleUnionResults(results, payload, inst, ctx);
+      return handleUnionResults(results, payload2, inst, ctx);
     return Promise.all(results).then((results2) => {
-      return handleUnionResults(results2, payload, inst, ctx);
+      return handleUnionResults(results2, payload2, inst, ctx);
     });
   };
 });
@@ -3837,15 +3837,15 @@ var $ZodXor = /* @__PURE__ */ $constructor("$ZodXor", (inst, def) => {
   $ZodUnion.init(inst, def);
   def.inclusive = false;
   const first = def.options.length === 1 ? def.options[0]._zod.run : null;
-  inst._zod.parse = (payload, ctx) => {
+  inst._zod.parse = (payload2, ctx) => {
     if (first) {
-      return first(payload, ctx);
+      return first(payload2, ctx);
     }
     let async = false;
     const results = [];
     for (const option of def.options) {
       const result = option._zod.run({
-        value: payload.value,
+        value: payload2.value,
         issues: []
       }, ctx);
       if (result instanceof Promise) {
@@ -3856,9 +3856,9 @@ var $ZodXor = /* @__PURE__ */ $constructor("$ZodXor", (inst, def) => {
       }
     }
     if (!async)
-      return handleExclusiveUnionResults(results, payload, inst, ctx);
+      return handleExclusiveUnionResults(results, payload2, inst, ctx);
     return Promise.all(results).then((results2) => {
-      return handleExclusiveUnionResults(results2, payload, inst, ctx);
+      return handleExclusiveUnionResults(results2, payload2, inst, ctx);
     });
   };
 });
@@ -3925,26 +3925,26 @@ var $ZodDiscriminatedUnion = /* @__PURE__ */ $constructor("$ZodDiscriminatedUnio
     }
   });
   const disc = cached(() => discriminatorMap(def));
-  inst._zod.parse = (payload, ctx) => {
-    const input2 = payload.value;
+  inst._zod.parse = (payload2, ctx) => {
+    const input2 = payload2.value;
     if (!isObject(input2)) {
-      payload.issues.push({
+      payload2.issues.push({
         code: "invalid_type",
         expected: "object",
         input: input2,
         inst
       });
-      return payload;
+      return payload2;
     }
     const value = input2?.[def.discriminator];
     const opt = disc.value.get(value);
     if (opt && (value !== void 0 || ctx.direction !== "backward")) {
-      return opt._zod.run(payload, ctx);
+      return opt._zod.run(payload2, ctx);
     }
     if (def.unionFallback || ctx.direction === "backward") {
-      return _super(payload, ctx);
+      return _super(payload2, ctx);
     }
-    payload.issues.push({
+    payload2.issues.push({
       code: "invalid_union",
       errors: [],
       note: "No matching discriminator",
@@ -3954,22 +3954,22 @@ var $ZodDiscriminatedUnion = /* @__PURE__ */ $constructor("$ZodDiscriminatedUnio
       path: [def.discriminator],
       inst
     });
-    return payload;
+    return payload2;
   };
 });
 var $ZodIntersection = /* @__PURE__ */ $constructor("$ZodIntersection", (inst, def) => {
   $ZodType.init(inst, def);
-  inst._zod.parse = (payload, ctx) => {
-    const input2 = payload.value;
+  inst._zod.parse = (payload2, ctx) => {
+    const input2 = payload2.value;
     const left = def.left._zod.run({ value: input2, issues: [] }, ctx);
     const right = def.right._zod.run({ value: input2, issues: [] }, ctx);
     const async = left instanceof Promise || right instanceof Promise;
     if (async) {
       return Promise.all([left, right]).then(([left2, right2]) => {
-        return handleIntersectionResults(payload, left2, right2);
+        return handleIntersectionResults(payload2, left2, right2);
       });
     }
-    return handleIntersectionResults(payload, left, right);
+    return handleIntersectionResults(payload2, left, right);
   };
 });
 function mergeValues(a, b) {
@@ -4076,24 +4076,24 @@ var $ZodTuple = /* @__PURE__ */ $constructor("$ZodTuple", (inst, def) => {
   const items = def.items;
   const memo2 = globalConfig.memoizer;
   memo2?.attach(inst);
-  inst._zod.parse = (payload, ctx) => {
-    const input2 = payload.value;
+  inst._zod.parse = (payload2, ctx) => {
+    const input2 = payload2.value;
     if (!Array.isArray(input2)) {
-      payload.issues.push({
+      payload2.issues.push({
         input: input2,
         inst,
         expected: "tuple",
         code: "invalid_type"
       });
-      return payload;
+      return payload2;
     }
-    payload.value = memo2 ? memo2.alloc(inst, payload, [], ctx) : [];
+    payload2.value = memo2 ? memo2.alloc(inst, payload2, [], ctx) : [];
     const proms = [];
     const optinStart = getTupleOptStart(items, "optin");
     const optoutStart = getTupleOptStart(items, "optout");
     if (!def.rest) {
       if (input2.length < optinStart) {
-        payload.issues.push({
+        payload2.issues.push({
           code: "too_small",
           minimum: optinStart,
           inclusive: true,
@@ -4101,10 +4101,10 @@ var $ZodTuple = /* @__PURE__ */ $constructor("$ZodTuple", (inst, def) => {
           inst,
           origin: "array"
         });
-        return payload;
+        return payload2;
       }
       if (input2.length > items.length) {
-        payload.issues.push({
+        payload2.issues.push({
           code: "too_big",
           maximum: items.length,
           inclusive: true,
@@ -4132,26 +4132,26 @@ var $ZodTuple = /* @__PURE__ */ $constructor("$ZodTuple", (inst, def) => {
     if (def.rest && !itemAborted) {
       let i = items.length - 1;
       const rest = input2.slice(items.length);
-      let seen = payload.issues.length;
+      let seen = payload2.issues.length;
       for (const el of rest) {
-        if (abortEarly && payload.issues.length !== seen) {
-          if (aborted(payload, seen))
+        if (abortEarly && payload2.issues.length !== seen) {
+          if (aborted(payload2, seen))
             break;
-          seen = payload.issues.length;
+          seen = payload2.issues.length;
         }
         i++;
         const result = def.rest._zod.run({ value: el, issues: [] }, ctx);
         if (result instanceof Promise) {
-          proms.push(result.then((r) => handleTupleResult(r, payload, i)));
+          proms.push(result.then((r) => handleTupleResult(r, payload2, i)));
         } else {
-          handleTupleResult(result, payload, i);
+          handleTupleResult(result, payload2, i);
         }
       }
     }
     if (proms.length) {
-      return Promise.all(proms).then(() => handleTupleResults(itemResults, payload, items, input2, optoutStart));
+      return Promise.all(proms).then(() => handleTupleResults(itemResults, payload2, items, input2, optoutStart));
     }
-    return handleTupleResults(itemResults, payload, items, input2, optoutStart);
+    return handleTupleResults(itemResults, payload2, items, input2, optoutStart);
   };
 });
 function getTupleOptStart(items, key) {
@@ -4198,21 +4198,21 @@ var $ZodRecord = /* @__PURE__ */ $constructor("$ZodRecord", (inst, def) => {
   $ZodType.init(inst, def);
   const memo2 = globalConfig.memoizer;
   memo2?.attach(inst);
-  inst._zod.parse = (payload, ctx) => {
-    const input2 = payload.value;
+  inst._zod.parse = (payload2, ctx) => {
+    const input2 = payload2.value;
     if (!isPlainObject(input2)) {
-      payload.issues.push({
+      payload2.issues.push({
         expected: "record",
         code: "invalid_type",
         input: input2,
         inst
       });
-      return payload;
+      return payload2;
     }
     const proms = [];
     const values = def.keyType._zod.values;
     if (values && !def.partial) {
-      payload.value = memo2 ? memo2.alloc(inst, payload, {}, ctx) : {};
+      payload2.value = memo2 ? memo2.alloc(inst, payload2, {}, ctx) : {};
       const recordKeys = /* @__PURE__ */ new Set();
       for (const key of values) {
         if (typeof key === "string" || typeof key === "number" || typeof key === "symbol") {
@@ -4224,7 +4224,7 @@ var $ZodRecord = /* @__PURE__ */ $constructor("$ZodRecord", (inst, def) => {
             throw new Error("Async schemas not supported in object keys currently");
           }
           if (keyResult.issues.length) {
-            payload.issues.push({
+            payload2.issues.push({
               code: "invalid_key",
               origin: "record",
               issues: keyResult.issues.map((iss) => finalizeIssue(iss, ctx, config())),
@@ -4241,15 +4241,15 @@ var $ZodRecord = /* @__PURE__ */ $constructor("$ZodRecord", (inst, def) => {
           if (result instanceof Promise) {
             proms.push(result.then((result2) => {
               if (result2.issues.length) {
-                payload.issues.push(...prefixIssues(key, result2.issues));
+                payload2.issues.push(...prefixIssues(key, result2.issues));
               }
-              payload.value[outKey] = result2.value;
+              payload2.value[outKey] = result2.value;
             }));
           } else {
             if (result.issues.length) {
-              payload.issues.push(...prefixIssues(key, result.issues));
+              payload2.issues.push(...prefixIssues(key, result.issues));
             }
-            payload.value[outKey] = result.value;
+            payload2.value[outKey] = result.value;
           }
         }
       }
@@ -4259,7 +4259,7 @@ var $ZodRecord = /* @__PURE__ */ $constructor("$ZodRecord", (inst, def) => {
           if (def.mode === "loose") {
             if (key === "__proto__")
               continue;
-            payload.value[key] = input2[key];
+            payload2.value[key] = input2[key];
           } else {
             unrecognized = unrecognized ?? [];
             unrecognized.push(key);
@@ -4267,7 +4267,7 @@ var $ZodRecord = /* @__PURE__ */ $constructor("$ZodRecord", (inst, def) => {
         }
       }
       if (unrecognized && unrecognized.length > 0) {
-        payload.issues.push({
+        payload2.issues.push({
           code: "unrecognized_keys",
           input: input2,
           inst,
@@ -4276,7 +4276,7 @@ var $ZodRecord = /* @__PURE__ */ $constructor("$ZodRecord", (inst, def) => {
         });
       }
     } else {
-      payload.value = memo2 ? memo2.alloc(inst, payload, {}, ctx) : {};
+      payload2.value = memo2 ? memo2.alloc(inst, payload2, {}, ctx) : {};
       let unrecognized;
       for (const key of Reflect.ownKeys(input2)) {
         if (key === "__proto__")
@@ -4299,12 +4299,12 @@ var $ZodRecord = /* @__PURE__ */ $constructor("$ZodRecord", (inst, def) => {
         }
         if (keyResult.issues.length) {
           if (def.mode === "loose") {
-            payload.value[key] = input2[key];
+            payload2.value[key] = input2[key];
           } else if (values) {
             unrecognized = unrecognized ?? [];
             unrecognized.push(key);
           } else {
-            payload.issues.push({
+            payload2.issues.push({
               code: "invalid_key",
               origin: "record",
               issues: keyResult.issues.map((iss) => finalizeIssue(iss, ctx, config())),
@@ -4322,19 +4322,19 @@ var $ZodRecord = /* @__PURE__ */ $constructor("$ZodRecord", (inst, def) => {
         if (result instanceof Promise) {
           proms.push(result.then((result2) => {
             if (result2.issues.length) {
-              payload.issues.push(...prefixIssues(key, result2.issues));
+              payload2.issues.push(...prefixIssues(key, result2.issues));
             }
-            payload.value[outKey] = result2.value;
+            payload2.value[outKey] = result2.value;
           }));
         } else {
           if (result.issues.length) {
-            payload.issues.push(...prefixIssues(key, result.issues));
+            payload2.issues.push(...prefixIssues(key, result.issues));
           }
-          payload.value[outKey] = result.value;
+          payload2.value[outKey] = result.value;
         }
       }
       if (unrecognized && unrecognized.length > 0) {
-        payload.issues.push({
+        payload2.issues.push({
           code: "unrecognized_keys",
           input: input2,
           inst,
@@ -4344,49 +4344,49 @@ var $ZodRecord = /* @__PURE__ */ $constructor("$ZodRecord", (inst, def) => {
       }
     }
     if (proms.length) {
-      return Promise.all(proms).then(() => payload);
+      return Promise.all(proms).then(() => payload2);
     }
-    return payload;
+    return payload2;
   };
 });
 var $ZodMap = /* @__PURE__ */ $constructor("$ZodMap", (inst, def) => {
   $ZodType.init(inst, def);
   const memo2 = globalConfig.memoizer;
   memo2?.attach(inst);
-  inst._zod.parse = (payload, ctx) => {
-    const input2 = payload.value;
+  inst._zod.parse = (payload2, ctx) => {
+    const input2 = payload2.value;
     if (!(input2 instanceof Map)) {
-      payload.issues.push({
+      payload2.issues.push({
         expected: "map",
         code: "invalid_type",
         input: input2,
         inst
       });
-      return payload;
+      return payload2;
     }
     const proms = [];
-    payload.value = memo2 ? memo2.alloc(inst, payload, /* @__PURE__ */ new Map(), ctx) : /* @__PURE__ */ new Map();
+    payload2.value = memo2 ? memo2.alloc(inst, payload2, /* @__PURE__ */ new Map(), ctx) : /* @__PURE__ */ new Map();
     const abortEarly = ctx?.abortEarly;
-    let seen = payload.issues.length;
+    let seen = payload2.issues.length;
     for (const [key, value] of input2) {
-      if (abortEarly && payload.issues.length !== seen) {
-        if (aborted(payload, seen))
+      if (abortEarly && payload2.issues.length !== seen) {
+        if (aborted(payload2, seen))
           break;
-        seen = payload.issues.length;
+        seen = payload2.issues.length;
       }
       const keyResult = def.keyType._zod.run({ value: key, issues: [] }, ctx);
       const valueResult = def.valueType._zod.run({ value, issues: [] }, ctx);
       if (keyResult instanceof Promise || valueResult instanceof Promise) {
         proms.push(Promise.all([keyResult, valueResult]).then(([keyResult2, valueResult2]) => {
-          handleMapResult(keyResult2, valueResult2, payload, key, input2, inst, ctx);
+          handleMapResult(keyResult2, valueResult2, payload2, key, input2, inst, ctx);
         }));
       } else {
-        handleMapResult(keyResult, valueResult, payload, key, input2, inst, ctx);
+        handleMapResult(keyResult, valueResult, payload2, key, input2, inst, ctx);
       }
     }
     if (proms.length)
-      return Promise.all(proms).then(() => payload);
-    return payload;
+      return Promise.all(proms).then(() => payload2);
+    return payload2;
   };
   capSize(inst, mapSize);
 });
@@ -4424,36 +4424,36 @@ var $ZodSet = /* @__PURE__ */ $constructor("$ZodSet", (inst, def) => {
   $ZodType.init(inst, def);
   const memo2 = globalConfig.memoizer;
   memo2?.attach(inst);
-  inst._zod.parse = (payload, ctx) => {
-    const input2 = payload.value;
+  inst._zod.parse = (payload2, ctx) => {
+    const input2 = payload2.value;
     if (!(input2 instanceof Set)) {
-      payload.issues.push({
+      payload2.issues.push({
         input: input2,
         inst,
         expected: "set",
         code: "invalid_type"
       });
-      return payload;
+      return payload2;
     }
     const proms = [];
-    payload.value = memo2 ? memo2.alloc(inst, payload, /* @__PURE__ */ new Set(), ctx) : /* @__PURE__ */ new Set();
+    payload2.value = memo2 ? memo2.alloc(inst, payload2, /* @__PURE__ */ new Set(), ctx) : /* @__PURE__ */ new Set();
     const abortEarly = ctx?.abortEarly;
-    let seen = payload.issues.length;
+    let seen = payload2.issues.length;
     for (const item of input2) {
-      if (abortEarly && payload.issues.length !== seen) {
-        if (aborted(payload, seen))
+      if (abortEarly && payload2.issues.length !== seen) {
+        if (aborted(payload2, seen))
           break;
-        seen = payload.issues.length;
+        seen = payload2.issues.length;
       }
       const result = def.valueType._zod.run({ value: item, issues: [] }, ctx);
       if (result instanceof Promise) {
-        proms.push(result.then((result2) => handleSetResult(result2, payload)));
+        proms.push(result.then((result2) => handleSetResult(result2, payload2)));
       } else
-        handleSetResult(result, payload);
+        handleSetResult(result, payload2);
     }
     if (proms.length)
-      return Promise.all(proms).then(() => payload);
-    return payload;
+      return Promise.all(proms).then(() => payload2);
+    return payload2;
   };
   capSize(inst, setSize);
 });
@@ -4472,18 +4472,18 @@ var $ZodEnum = /* @__PURE__ */ $constructor("$ZodEnum", (inst, def) => {
     const patternValues = getEnumValues(zod.def.entries).filter((k) => propertyKeyTypes.has(typeof k));
     return new RegExp(patternValues.length ? `^(${patternValues.map((o) => escapeRegex(o.toString())).join("|")})$` : "^[^\\s\\S]$");
   });
-  inst._zod.parse = (payload, _ctx) => {
-    const input2 = payload.value;
+  inst._zod.parse = (payload2, _ctx) => {
+    const input2 = payload2.value;
     if (valuesSet.has(input2)) {
-      return payload;
+      return payload2;
     }
-    payload.issues.push({
+    payload2.issues.push({
       code: "invalid_value",
       values,
       input: input2,
       inst
     });
-    return payload;
+    return payload2;
   };
 });
 var $ZodLiteral = /* @__PURE__ */ $constructor("$ZodLiteral", (inst, def) => {
@@ -4494,61 +4494,61 @@ var $ZodLiteral = /* @__PURE__ */ $constructor("$ZodLiteral", (inst, def) => {
     const vals = zod.def.values;
     return new RegExp(vals.length ? `^(${vals.map((o) => typeof o === "string" ? escapeRegex(o) : o ? escapeRegex(o.toString()) : String(o)).join("|")})$` : "^[^\\s\\S]$");
   });
-  inst._zod.parse = (payload, _ctx) => {
-    const input2 = payload.value;
+  inst._zod.parse = (payload2, _ctx) => {
+    const input2 = payload2.value;
     if (values.has(input2)) {
-      return payload;
+      return payload2;
     }
-    payload.issues.push({
+    payload2.issues.push({
       code: "invalid_value",
       values: def.values,
       input: input2,
       inst
     });
-    return payload;
+    return payload2;
   };
 });
 var $ZodFile = /* @__PURE__ */ $constructor("$ZodFile", (inst, def) => {
   $ZodType.init(inst, def);
-  inst._zod.parse = (payload, _ctx) => {
-    const input2 = payload.value;
+  inst._zod.parse = (payload2, _ctx) => {
+    const input2 = payload2.value;
     if (input2 instanceof File)
-      return payload;
-    payload.issues.push({
+      return payload2;
+    payload2.issues.push({
       expected: "file",
       code: "invalid_type",
       input: input2,
       inst
     });
-    return payload;
+    return payload2;
   };
 });
 var $ZodTransform = /* @__PURE__ */ $constructor("$ZodTransform", (inst, def) => {
   $ZodType.init(inst, def);
   inst._zod.optin = "optional";
   globalConfig.memoizer?.guard(inst);
-  inst._zod.parse = (payload, ctx) => {
+  inst._zod.parse = (payload2, ctx) => {
     if (ctx.direction === "backward") {
       throw new $ZodEncodeError(inst.constructor.name);
     }
-    const _out = def.transform(payload.value, payload);
+    const _out = def.transform(payload2.value, payload2);
     if (ctx.async) {
       const output2 = _out instanceof Promise ? _out : Promise.resolve(_out);
       return output2.then((output3) => {
-        payload.value = output3;
-        return payload;
+        payload2.value = output3;
+        return payload2;
       });
     }
     if (_out instanceof Promise) {
       throw new $ZodAsyncError();
     }
-    payload.value = _out;
-    return payload;
+    payload2.value = _out;
+    return payload2;
   };
 });
-function handleOptionalResult(payload, result) {
-  payload.value = result.issues.length ? void 0 : result.value;
-  return payload;
+function handleOptionalResult(payload2, result) {
+  payload2.value = result.issues.length ? void 0 : result.value;
+  return payload2;
 }
 var $ZodOptional = /* @__PURE__ */ $constructor("$ZodOptional", (inst, def) => {
   $ZodType.init(inst, def);
@@ -4562,24 +4562,24 @@ var $ZodOptional = /* @__PURE__ */ $constructor("$ZodOptional", (inst, def) => {
     const pattern = zod.def.innerType._zod.pattern;
     return pattern ? new RegExp(`^(${cleanRegex(pattern.source)})?$`) : void 0;
   });
-  inst._zod.parse = (payload, ctx) => {
-    if (payload.value === void 0) {
+  inst._zod.parse = (payload2, ctx) => {
+    if (payload2.value === void 0) {
       if (def.innerType._zod.optin !== "defaulted")
-        return payload;
-      const result = def.innerType._zod.run({ value: payload.value, issues: [] }, ctx);
+        return payload2;
+      const result = def.innerType._zod.run({ value: payload2.value, issues: [] }, ctx);
       if (result instanceof Promise)
-        return result.then((result2) => handleOptionalResult(payload, result2));
-      return handleOptionalResult(payload, result);
+        return result.then((result2) => handleOptionalResult(payload2, result2));
+      return handleOptionalResult(payload2, result);
     }
-    return def.innerType._zod.run(payload, ctx);
+    return def.innerType._zod.run(payload2, ctx);
   };
 });
 var $ZodExactOptional = /* @__PURE__ */ $constructor("$ZodExactOptional", (inst, def) => {
   $ZodOptional.init(inst, def);
   defineLazyInternal(inst, "values", (zod) => zod.def.innerType._zod.values);
   defineLazyInternal(inst, "pattern", (zod) => zod.def.innerType._zod.pattern);
-  inst._zod.parse = (payload, ctx) => {
-    return def.innerType._zod.run(payload, ctx);
+  inst._zod.parse = (payload2, ctx) => {
+    return def.innerType._zod.run(payload2, ctx);
   };
 });
 var $ZodNullable = /* @__PURE__ */ $constructor("$ZodNullable", (inst, def) => {
@@ -4593,49 +4593,49 @@ var $ZodNullable = /* @__PURE__ */ $constructor("$ZodNullable", (inst, def) => {
   defineLazyInternal(inst, "values", (zod) => {
     return zod.def.innerType._zod.values ? /* @__PURE__ */ new Set([...zod.def.innerType._zod.values, null]) : void 0;
   });
-  inst._zod.parse = (payload, ctx) => {
-    if (payload.value === null)
-      return payload;
-    return def.innerType._zod.run(payload, ctx);
+  inst._zod.parse = (payload2, ctx) => {
+    if (payload2.value === null)
+      return payload2;
+    return def.innerType._zod.run(payload2, ctx);
   };
 });
 var $ZodDefault = /* @__PURE__ */ $constructor("$ZodDefault", (inst, def) => {
   $ZodType.init(inst, def);
   inst._zod.optin = "defaulted";
   defineLazyInternal(inst, "values", (zod) => zod.def.innerType._zod.values);
-  inst._zod.parse = (payload, ctx) => {
+  inst._zod.parse = (payload2, ctx) => {
     if (ctx.direction === "backward") {
-      return def.innerType._zod.run(payload, ctx);
+      return def.innerType._zod.run(payload2, ctx);
     }
-    if (payload.value === void 0) {
-      payload.value = def.defaultValue;
-      return payload;
+    if (payload2.value === void 0) {
+      payload2.value = def.defaultValue;
+      return payload2;
     }
-    const result = def.innerType._zod.run(payload, ctx);
+    const result = def.innerType._zod.run(payload2, ctx);
     if (result instanceof Promise) {
       return result.then((result2) => handleDefaultResult(result2, def));
     }
     return handleDefaultResult(result, def);
   };
 });
-function handleDefaultResult(payload, def) {
-  if (payload.value === void 0) {
-    payload.value = def.defaultValue;
+function handleDefaultResult(payload2, def) {
+  if (payload2.value === void 0) {
+    payload2.value = def.defaultValue;
   }
-  return payload;
+  return payload2;
 }
 var $ZodPrefault = /* @__PURE__ */ $constructor("$ZodPrefault", (inst, def) => {
   $ZodType.init(inst, def);
   inst._zod.optin = "defaulted";
   defineLazyInternal(inst, "values", (zod) => zod.def.innerType._zod.values);
-  inst._zod.parse = (payload, ctx) => {
+  inst._zod.parse = (payload2, ctx) => {
     if (ctx.direction === "backward") {
-      return def.innerType._zod.run(payload, ctx);
+      return def.innerType._zod.run(payload2, ctx);
     }
-    if (payload.value === void 0) {
-      payload.value = def.defaultValue;
+    if (payload2.value === void 0) {
+      payload2.value = def.defaultValue;
     }
-    return def.innerType._zod.run(payload, ctx);
+    return def.innerType._zod.run(payload2, ctx);
   };
 });
 var $ZodNonOptional = /* @__PURE__ */ $constructor("$ZodNonOptional", (inst, def) => {
@@ -4644,88 +4644,88 @@ var $ZodNonOptional = /* @__PURE__ */ $constructor("$ZodNonOptional", (inst, def
     const v = zod.def.innerType._zod.values;
     return v ? new Set([...v].filter((x) => x !== void 0)) : void 0;
   });
-  inst._zod.parse = (payload, ctx) => {
-    const result = def.innerType._zod.run(payload, ctx);
+  inst._zod.parse = (payload2, ctx) => {
+    const result = def.innerType._zod.run(payload2, ctx);
     if (result instanceof Promise) {
       return result.then((result2) => handleNonOptionalResult(result2, inst));
     }
     return handleNonOptionalResult(result, inst);
   };
 });
-function handleNonOptionalResult(payload, inst) {
-  if (!payload.issues.length && payload.value === void 0) {
-    payload.issues.push({
+function handleNonOptionalResult(payload2, inst) {
+  if (!payload2.issues.length && payload2.value === void 0) {
+    payload2.issues.push({
       code: "invalid_type",
       expected: "nonoptional",
-      input: payload.value,
+      input: payload2.value,
       inst
     });
   }
-  return payload;
+  return payload2;
 }
 var $ZodSuccess = /* @__PURE__ */ $constructor("$ZodSuccess", (inst, def) => {
   $ZodType.init(inst, def);
-  inst._zod.parse = (payload, ctx) => {
+  inst._zod.parse = (payload2, ctx) => {
     if (ctx.direction === "backward") {
       throw new $ZodEncodeError("ZodSuccess");
     }
-    const result = def.innerType._zod.run(payload, ctx);
+    const result = def.innerType._zod.run(payload2, ctx);
     if (result instanceof Promise) {
       return result.then((result2) => {
-        payload.value = result2.issues.length === 0;
-        return payload;
+        payload2.value = result2.issues.length === 0;
+        return payload2;
       });
     }
-    payload.value = result.issues.length === 0;
-    return payload;
+    payload2.value = result.issues.length === 0;
+    return payload2;
   };
 });
-function handleCatchResult(payload, result, def, ctx) {
+function handleCatchResult(payload2, result, def, ctx) {
   if (!result.issues.length) {
-    payload.value = result.value;
+    payload2.value = result.value;
     if (result.memo)
-      payload.memo = true;
-    return payload;
+      payload2.memo = true;
+    return payload2;
   }
-  payload.value = def.catchValue({
+  payload2.value = def.catchValue({
     ...result,
-    value: payload.value,
+    value: payload2.value,
     error: {
       issues: result.issues.map((iss) => finalizeIssue(iss, ctx, config()))
     },
-    input: payload.value
+    input: payload2.value
   });
-  return payload;
+  return payload2;
 }
 var $ZodCatch = /* @__PURE__ */ $constructor("$ZodCatch", (inst, def) => {
   $ZodType.init(inst, def);
   defineLazyInternal(inst, "optin", (zod) => zod.def.innerType._zod.optin === "defaulted" ? "defaulted" : "optional");
   defineLazyInternal(inst, "optout", (zod) => zod.def.innerType._zod.optout);
   defineLazyInternal(inst, "values", (zod) => zod.def.innerType._zod.values);
-  inst._zod.parse = (payload, ctx) => {
+  inst._zod.parse = (payload2, ctx) => {
     if (ctx.direction === "backward") {
-      return def.innerType._zod.run(payload, ctx);
+      return def.innerType._zod.run(payload2, ctx);
     }
-    const result = def.innerType._zod.run({ value: payload.value, issues: [] }, ctx);
+    const result = def.innerType._zod.run({ value: payload2.value, issues: [] }, ctx);
     if (result instanceof Promise) {
-      return result.then((result2) => handleCatchResult(payload, result2, def, ctx));
+      return result.then((result2) => handleCatchResult(payload2, result2, def, ctx));
     }
-    return handleCatchResult(payload, result, def, ctx);
+    return handleCatchResult(payload2, result, def, ctx);
   };
 });
 var $ZodNaN = /* @__PURE__ */ $constructor("$ZodNaN", (inst, def) => {
   $ZodType.init(inst, def);
-  inst._zod.parse = (payload, _ctx) => {
-    if (typeof payload.value !== "number" || !Number.isNaN(payload.value)) {
-      payload.issues.push({
-        input: payload.value,
+  inst._zod.parse = (payload2, _ctx) => {
+    if (typeof payload2.value !== "number" || !Number.isNaN(payload2.value)) {
+      payload2.issues.push({
+        input: payload2.value,
         inst,
         expected: "nan",
         code: "invalid_type"
       });
-      return payload;
+      return payload2;
     }
-    return payload;
+    return payload2;
   };
 });
 var $ZodPipe = /* @__PURE__ */ $constructor("$ZodPipe", (inst, def) => {
@@ -4734,15 +4734,15 @@ var $ZodPipe = /* @__PURE__ */ $constructor("$ZodPipe", (inst, def) => {
   defineLazyInternal(inst, "optin", (zod) => zod.def.in._zod.optin);
   defineLazyInternal(inst, "optout", (zod) => zod.def.out._zod.optout);
   defineLazyInternal(inst, "propValues", (zod) => zod.def.in._zod.propValues);
-  inst._zod.parse = (payload, ctx) => {
+  inst._zod.parse = (payload2, ctx) => {
     if (ctx.direction === "backward") {
-      const right = def.out._zod.run(payload, ctx);
+      const right = def.out._zod.run(payload2, ctx);
       if (right instanceof Promise) {
         return right.then((right2) => handlePipeResult(right2, def.in, ctx));
       }
       return handlePipeResult(right, def.in, ctx);
     }
-    const left = def.in._zod.run(payload, ctx);
+    const left = def.in._zod.run(payload2, ctx);
     if (left instanceof Promise) {
       return left.then((left2) => handlePipeResult(left2, def.out, ctx));
     }
@@ -4762,16 +4762,16 @@ var $ZodCodec = /* @__PURE__ */ $constructor("$ZodCodec", (inst, def) => {
   defineLazyInternal(inst, "optin", (zod) => zod.def.in._zod.optin);
   defineLazyInternal(inst, "optout", (zod) => zod.def.out._zod.optout);
   defineLazyInternal(inst, "propValues", (zod) => zod.def.in._zod.propValues);
-  inst._zod.parse = (payload, ctx) => {
+  inst._zod.parse = (payload2, ctx) => {
     const direction = ctx.direction || "forward";
     if (direction === "forward") {
-      const left = def.in._zod.run(payload, ctx);
+      const left = def.in._zod.run(payload2, ctx);
       if (left instanceof Promise) {
         return left.then((left2) => handleCodecAResult(left2, def, ctx));
       }
       return handleCodecAResult(left, def, ctx);
     } else {
-      const right = def.out._zod.run(payload, ctx);
+      const right = def.out._zod.run(payload2, ctx);
       if (right instanceof Promise) {
         return right.then((right2) => handleCodecAResult(right2, def, ctx));
       }
@@ -4815,21 +4815,21 @@ var $ZodReadonly = /* @__PURE__ */ $constructor("$ZodReadonly", (inst, def) => {
   defineLazyInternal(inst, "values", (zod) => zod.def.innerType._zod.values);
   defineLazyInternal(inst, "optin", (zod) => zod.def.innerType?._zod?.optin);
   defineLazyInternal(inst, "optout", (zod) => zod.def.innerType?._zod?.optout);
-  inst._zod.parse = (payload, ctx) => {
+  inst._zod.parse = (payload2, ctx) => {
     if (ctx.direction === "backward") {
-      return def.innerType._zod.run(payload, ctx);
+      return def.innerType._zod.run(payload2, ctx);
     }
-    const result = def.innerType._zod.run(payload, ctx);
+    const result = def.innerType._zod.run(payload2, ctx);
     if (result instanceof Promise) {
       return result.then(handleReadonlyResult);
     }
     return handleReadonlyResult(result);
   };
 });
-function handleReadonlyResult(payload) {
-  if (!payload.memo)
-    payload.value = Object.freeze(payload.value);
-  return payload;
+function handleReadonlyResult(payload2) {
+  if (!payload2.memo)
+    payload2.value = Object.freeze(payload2.value);
+  return payload2;
 }
 function leafPattern(schema) {
   const def = schema._zod.def;
@@ -4894,28 +4894,28 @@ var $ZodTemplateLiteral = /* @__PURE__ */ $constructor("$ZodTemplateLiteral", (i
     }
   }
   inst._zod.pattern = new RegExp(`^${regexParts.join("")}$`);
-  inst._zod.parse = (payload, _ctx) => {
-    if (typeof payload.value !== "string") {
-      payload.issues.push({
-        input: payload.value,
+  inst._zod.parse = (payload2, _ctx) => {
+    if (typeof payload2.value !== "string") {
+      payload2.issues.push({
+        input: payload2.value,
         inst,
         expected: "string",
         code: "invalid_type"
       });
-      return payload;
+      return payload2;
     }
     inst._zod.pattern.lastIndex = 0;
-    if (!inst._zod.pattern.test(payload.value)) {
-      payload.issues.push({
-        input: payload.value,
+    if (!inst._zod.pattern.test(payload2.value)) {
+      payload2.issues.push({
+        input: payload2.value,
         inst,
         code: "invalid_format",
         format: def.format ?? "template_literal",
         pattern: inst._zod.pattern.source
       });
-      return payload;
+      return payload2;
     }
-    return payload;
+    return payload2;
   };
 });
 var $ZodFunction = /* @__PURE__ */ $constructor("$ZodFunction", (inst, def) => {
@@ -4948,23 +4948,23 @@ var $ZodFunction = /* @__PURE__ */ $constructor("$ZodFunction", (inst, def) => {
       return result;
     }, "_zod", { value: inst._zod, enumerable: false });
   };
-  inst._zod.parse = (payload, _ctx) => {
-    if (typeof payload.value !== "function") {
-      payload.issues.push({
+  inst._zod.parse = (payload2, _ctx) => {
+    if (typeof payload2.value !== "function") {
+      payload2.issues.push({
         code: "invalid_type",
         expected: "function",
-        input: payload.value,
+        input: payload2.value,
         inst
       });
-      return payload;
+      return payload2;
     }
     const hasPromiseOutput = inst._def.output && inst._def.output._zod.def.type === "promise";
     if (hasPromiseOutput) {
-      payload.value = inst.implementAsync(payload.value);
+      payload2.value = inst.implementAsync(payload2.value);
     } else {
-      payload.value = inst.implement(payload.value);
+      payload2.value = inst.implement(payload2.value);
     }
-    return payload;
+    return payload2;
   };
   inst.input = (...args) => {
     const F = inst.constructor;
@@ -4997,8 +4997,8 @@ var $ZodFunction = /* @__PURE__ */ $constructor("$ZodFunction", (inst, def) => {
 });
 var $ZodPromise = /* @__PURE__ */ $constructor("$ZodPromise", (inst, def) => {
   $ZodType.init(inst, def);
-  inst._zod.parse = (payload, ctx) => {
-    return Promise.resolve(payload.value).then((inner) => def.innerType._zod.run({ value: inner, issues: [] }, ctx));
+  inst._zod.parse = (payload2, ctx) => {
+    return Promise.resolve(payload2.value).then((inner) => def.innerType._zod.run({ value: inner, issues: [] }, ctx));
   };
 });
 var $ZodLazy = /* @__PURE__ */ $constructor("$ZodLazy", (inst, def) => {
@@ -5013,28 +5013,28 @@ var $ZodLazy = /* @__PURE__ */ $constructor("$ZodLazy", (inst, def) => {
   defineLazyInternal(inst, "propValues", (zod) => zod.innerType?._zod?.propValues);
   defineLazyInternal(inst, "optin", (zod) => zod.innerType?._zod?.optin ?? void 0);
   defineLazyInternal(inst, "optout", (zod) => zod.innerType?._zod?.optout ?? void 0);
-  inst._zod.parse = (payload, ctx) => {
+  inst._zod.parse = (payload2, ctx) => {
     const inner = inst._zod.innerType;
-    return inner._zod.run(payload, ctx);
+    return inner._zod.run(payload2, ctx);
   };
 });
 var $ZodCustom = /* @__PURE__ */ $constructor("$ZodCustom", (inst, def) => {
   $ZodCheck.init(inst, def);
   $ZodType.init(inst, def);
-  inst._zod.parse = (payload, _) => {
-    return payload;
+  inst._zod.parse = (payload2, _) => {
+    return payload2;
   };
-  inst._zod.check = (payload) => {
-    const input2 = payload.value;
+  inst._zod.check = (payload2) => {
+    const input2 = payload2.value;
     const r = def.fn(input2);
     if (r instanceof Promise) {
-      return r.then((r2) => handleRefineResult(r2, payload, input2, inst));
+      return r.then((r2) => handleRefineResult(r2, payload2, input2, inst));
     }
-    handleRefineResult(r, payload, input2, inst);
+    handleRefineResult(r, payload2, input2, inst);
     return;
   };
 });
-function handleRefineResult(result, payload, input2, inst) {
+function handleRefineResult(result, payload2, input2, inst) {
   if (!result) {
     const _iss = {
       code: "custom",
@@ -5048,7 +5048,7 @@ function handleRefineResult(result, payload, input2, inst) {
     };
     if (inst._zod.def.params)
       _iss.params = inst._zod.def.params;
-    payload.issues.push(issue(_iss));
+    payload2.issues.push(issue(_iss));
   }
 }
 
@@ -5211,24 +5211,24 @@ function settle(inst, answer) {
 function isRecursiveSchema(inst) {
   return isRecursive(inst, /* @__PURE__ */ new Set(), true) !== NONE;
 }
-function bucketFor(state2, inst) {
-  let bucket = state2.buckets.get(inst);
+function bucketFor(state, inst) {
+  let bucket = state.buckets.get(inst);
   if (!bucket) {
     bucket = /* @__PURE__ */ new WeakMap();
-    state2.buckets.set(inst, bucket);
+    state.buckets.set(inst, bucket);
   }
   return bucket;
 }
 var handoff;
 var open = [];
 var memo = {
-  alloc(_inst, payload, empty) {
+  alloc(_inst, payload2, empty) {
     const bucket = handoff;
     if (!bucket)
       return empty;
     handoff = void 0;
     const entry = { value: empty, issues: null };
-    bucket.set(payload.value, entry);
+    bucket.set(payload2.value, entry);
     open.push(entry);
     return empty;
   },
@@ -5237,10 +5237,10 @@ var memo = {
     (_a3 = inst._zod).deferred ?? (_a3.deferred = []);
     inst._zod.deferred.push(() => {
       const base = inst._zod.parse;
-      const wrapped = (payload, ctx) => {
-        if (ctx.direction !== "backward" && isBackEdge(ctx, payload.value))
+      const wrapped = (payload2, ctx) => {
+        if (ctx.direction !== "backward" && isBackEdge(ctx, payload2.value))
           throw new $ZodCyclicError();
-        return base(payload, ctx);
+        return base(payload2, ctx);
       };
       inst._zod.parse = wrapped;
       if (inst._zod.run === base)
@@ -5256,52 +5256,52 @@ var memo = {
     (_a3 = inst._zod).deferred ?? (_a3.deferred = []);
     inst._zod.deferred.push(() => {
       const base = inst._zod.parse;
-      const wrapped = (payload, ctx) => {
+      const wrapped = (payload2, ctx) => {
         if (isRecursiveInst === void 0) {
           const walked = isRecursive(inst, /* @__PURE__ */ new Set(), false);
           if (walked === NONE) {
             inst._zod.parse = base;
             if (inst._zod.run === wrapped)
               inst._zod.run = base;
-            return base(payload, ctx);
+            return base(payload2, ctx);
           }
           if (walked === PROVEN || rechecked)
             isRecursiveInst = true;
           else
             rechecked = true;
         }
-        const input2 = payload.value;
+        const input2 = payload2.value;
         if (!isRef(input2))
-          return base(payload, ctx);
-        let state2 = ctx[STATE];
-        if (!state2) {
-          state2 = { buckets: /* @__PURE__ */ new WeakMap(), backEdges: void 0 };
-          ctx[STATE] = state2;
+          return base(payload2, ctx);
+        let state = ctx[STATE];
+        if (!state) {
+          state = { buckets: /* @__PURE__ */ new WeakMap(), backEdges: void 0 };
+          ctx[STATE] = state;
         }
         let bucket;
         if (lastCtx === ctx) {
           bucket = lastBucket;
         } else {
-          bucket = bucketFor(state2, inst);
+          bucket = bucketFor(state, inst);
           lastCtx = ctx;
           lastBucket = bucket;
         }
         const hit = bucket.get(input2);
         if (hit) {
-          payload.value = hit.value;
+          payload2.value = hit.value;
           if (hit.issues) {
             if (hit.issues.length)
-              payload.issues.push(...cloneIssues(hit.issues));
+              payload2.issues.push(...cloneIssues(hit.issues));
           } else {
-            payload.memo = true;
-            state2.backEdges ?? (state2.backEdges = /* @__PURE__ */ new WeakSet());
-            state2.backEdges.add(hit.value);
+            payload2.memo = true;
+            state.backEdges ?? (state.backEdges = /* @__PURE__ */ new WeakSet());
+            state.backEdges.add(hit.value);
           }
-          return payload;
+          return payload2;
         }
         handoff = bucket;
         const depth = open.length;
-        const result = base(payload, ctx);
+        const result = base(payload2, ctx);
         handoff = void 0;
         const entry = open.length > depth ? open.pop() : void 0;
         if (result instanceof Promise) {
@@ -12988,21 +12988,21 @@ function withParser(schema, parser) {
   const clone2 = clone(schema);
   const liveRun = schema._zod.run;
   const originalRun = liveRun.__originalRun ?? liveRun;
-  const wrapped = (payload, ctx) => {
+  const wrapped = (payload2, ctx) => {
     if (ctx?.async || ctx?.direction === "backward" || ctx?.skipChecks || ctx?.[FALLBACK_FLAG]) {
-      return originalRun(payload, ctx);
+      return originalRun(payload2, ctx);
     }
-    if (ctx && isBackEdge(ctx, payload.value)) {
-      return originalRun(payload, ctx);
+    if (ctx && isBackEdge(ctx, payload2.value)) {
+      return originalRun(payload2, ctx);
     }
-    const out = parser(payload.value);
+    const out = parser(payload2.value);
     if (out !== INVALID) {
-      payload.value = out;
-      return payload;
+      payload2.value = out;
+      return payload2;
     }
     if (ctx)
       ctx[FALLBACK_FLAG] = true;
-    return originalRun(payload, ctx);
+    return originalRun(payload2, ctx);
   };
   wrapped.__originalRun = originalRun;
   clone2._zod.bag.fallbackRun = originalRun;
@@ -15489,23 +15489,23 @@ function _refine(Class2, fn, _params) {
 }
 // @__NO_SIDE_EFFECTS__
 function _superRefine(fn, params) {
-  const ch = /* @__PURE__ */ _check((payload) => {
-    payload.addIssue = (issue2) => {
+  const ch = /* @__PURE__ */ _check((payload2) => {
+    payload2.addIssue = (issue2) => {
       if (typeof issue2 === "string") {
-        payload.issues.push(issue(issue2, payload.value, ch._zod.def));
+        payload2.issues.push(issue(issue2, payload2.value, ch._zod.def));
       } else {
         const _issue = issue2;
         if (_issue.fatal)
           _issue.continue = false;
         _issue.code ?? (_issue.code = "custom");
         if (!("input" in _issue))
-          _issue.input = payload.value;
+          _issue.input = payload2.value;
         _issue.inst ?? (_issue.inst = ch);
         _issue.continue ?? (_issue.continue = !ch._zod.def.abort);
-        payload.issues.push(issue(_issue));
+        payload2.issues.push(issue(_issue));
       }
     };
-    return fn(payload.value, payload);
+    return fn(payload2.value, payload2);
   }, params);
   return ch;
 }
@@ -15564,7 +15564,7 @@ function _stringbool(Classes, _params) {
     type: "pipe",
     in: stringSchema,
     out: booleanSchema,
-    transform: ((input2, payload) => {
+    transform: ((input2, payload2) => {
       let data = input2;
       if (params.case !== "sensitive")
         data = data.toLowerCase();
@@ -15573,11 +15573,11 @@ function _stringbool(Classes, _params) {
       } else if (falsySet.has(data)) {
         return false;
       } else {
-        payload.issues.push({
+        payload2.issues.push({
           code: "invalid_value",
           expected: "stringbool",
           values: [...truthySet, ...falsySet],
-          input: payload.value,
+          input: payload2.value,
           inst: codec2,
           continue: false
         });
@@ -18389,33 +18389,33 @@ var ZodTransform = /* @__PURE__ */ $constructor("ZodTransform", (inst, def) => {
   $ZodTransform.init(inst, def);
   ZodType.init(inst, def);
   inst._zod.processJSONSchema = (ctx, json2, params) => transformProcessor(inst, ctx, json2, params);
-  inst._zod.parse = (payload, _ctx) => {
+  inst._zod.parse = (payload2, _ctx) => {
     if (_ctx.direction === "backward") {
       throw new $ZodEncodeError(inst.constructor.name);
     }
-    payload.addIssue = (issue2) => {
+    payload2.addIssue = (issue2) => {
       if (typeof issue2 === "string") {
-        payload.issues.push(util_exports.issue(issue2, payload.value, def));
+        payload2.issues.push(util_exports.issue(issue2, payload2.value, def));
       } else {
         const _issue = issue2;
         if (_issue.fatal)
           _issue.continue = false;
         _issue.code ?? (_issue.code = "custom");
         if (!("input" in _issue))
-          _issue.input = payload.value;
+          _issue.input = payload2.value;
         _issue.inst ?? (_issue.inst = inst);
-        payload.issues.push(util_exports.issue(_issue));
+        payload2.issues.push(util_exports.issue(_issue));
       }
     };
-    const output2 = def.transform(payload.value, payload);
+    const output2 = def.transform(payload2.value, payload2);
     if (output2 instanceof Promise) {
       return output2.then((output3) => {
-        payload.value = output3;
-        return payload;
+        payload2.value = output3;
+        return payload2;
       });
     }
-    payload.value = output2;
-    return payload;
+    payload2.value = output2;
+    return payload2;
   };
 });
 function transform(fn) {
@@ -18683,12 +18683,12 @@ function _instanceof(cls, params = {}) {
     ...util_exports.normalizeParams(params)
   });
   inst._zod.bag.Class = cls;
-  inst._zod.check = (payload) => {
-    if (!(payload.value instanceof cls)) {
-      payload.issues.push({
+  inst._zod.check = (payload2) => {
+    if (!(payload2.value instanceof cls)) {
+      payload2.issues.push({
         code: "invalid_type",
         expected: cls.name,
-        input: payload.value,
+        input: payload2.value,
         inst,
         path: [...inst._zod.def.path ?? []]
       });
@@ -18881,13 +18881,13 @@ function resolveRef(ref, ctx) {
   throw new Error(`Reference not found: ${ref}`);
 }
 function checkObjectGuards(objectSchema, guards) {
-  const guard = z.transform((value) => value).check((payload) => {
-    const value = payload.value;
+  const guard = z.transform((value) => value).check((payload2) => {
+    const value = payload2.value;
     if (typeof value !== "object" || value === null || Array.isArray(value))
       return;
     const keys = Object.getOwnPropertyNames(value);
     if (guards.minProperties !== void 0 && keys.length < guards.minProperties) {
-      payload.issues.push({
+      payload2.issues.push({
         origin: "object",
         code: "too_small",
         minimum: guards.minProperties,
@@ -18899,7 +18899,7 @@ function checkObjectGuards(objectSchema, guards) {
       });
     }
     if (guards.maxProperties !== void 0 && keys.length > guards.maxProperties) {
-      payload.issues.push({
+      payload2.issues.push({
         origin: "object",
         code: "too_big",
         maximum: guards.maxProperties,
@@ -18915,7 +18915,7 @@ function checkObjectGuards(objectSchema, guards) {
         const result = guards.keySchema.safeParse(key);
         if (result.success)
           continue;
-        payload.issues.push({
+        payload2.issues.push({
           code: "invalid_key",
           origin: "record",
           issues: result.error.issues,
@@ -19010,8 +19010,8 @@ function plural(n) {
   return n === 1 ? "element" : "elements";
 }
 function checkArrayGuards(arraySchema, guards) {
-  const guard = z.transform((value) => value).check((payload) => {
-    const items = payload.value;
+  const guard = z.transform((value) => value).check((payload2) => {
+    const items = payload2.value;
     if (!Array.isArray(items))
       return;
     if (guards.uniqueItems === true) {
@@ -19025,7 +19025,7 @@ function checkArrayGuards(arraySchema, guards) {
           firstSeen.set(key, i);
           continue;
         }
-        payload.issues.push({
+        payload2.issues.push({
           code: "custom",
           message: `Array items must be unique: element at index ${i} duplicates the one at index ${first}`,
           input: items,
@@ -19043,7 +19043,7 @@ function checkArrayGuards(arraySchema, guards) {
           break;
       }
       if (matches < minContains) {
-        payload.issues.push({
+        payload2.issues.push({
           code: "custom",
           message: `Array must contain at least ${minContains} matching ${plural(minContains)}; found ${matches}`,
           input: items,
@@ -19051,7 +19051,7 @@ function checkArrayGuards(arraySchema, guards) {
         });
       }
       if (guards.maxContains !== void 0 && matches > guards.maxContains) {
-        payload.issues.push({
+        payload2.issues.push({
           code: "custom",
           message: `Array must contain at most ${guards.maxContains} matching ${plural(guards.maxContains)}`,
           input: items,
@@ -19294,11 +19294,11 @@ function convertBaseSchema(schema, ctx) {
           const propertyKeys = Object.keys(shape);
           const patterns = patternKeys.map((p) => new RegExp(p));
           const basePatternSchema = zodSchema;
-          zodSchema = zodSchema.check((payload) => {
-            if (!isPlainObject(payload.value))
+          zodSchema = zodSchema.check((payload2) => {
+            if (!isPlainObject(payload2.value))
               return;
             const unrecognized = [];
-            for (const key of Object.keys(payload.value)) {
+            for (const key of Object.keys(payload2.value)) {
               if (propertyKeys.includes(key))
                 continue;
               if (patterns.some((regex) => regex.test(key)))
@@ -19306,10 +19306,10 @@ function convertBaseSchema(schema, ctx) {
               unrecognized.push(key);
             }
             if (unrecognized.length) {
-              payload.issues.push({
+              payload2.issues.push({
                 code: "unrecognized_keys",
                 keys: unrecognized,
-                input: payload.value,
+                input: payload2.value,
                 inst: basePatternSchema
               });
             }
@@ -20131,171 +20131,34 @@ function requireSurface() {
   return surface;
 }
 
-// src/station/axes.ts
-var AXES = [
-  { id: "inVc", label: "In voice", emoji: "\u{1F50A}", kind: "voice", forBots: true },
-  { id: "playing", label: "Playing", emoji: "\u{1F3AE}", kind: "activity", forBots: true },
-  { id: "streaming", label: "Streaming", emoji: "\u{1F4E1}", kind: "activity", forBots: false },
-  { id: "watching", label: "Watching", emoji: "\u{1F4FA}", kind: "activity", forBots: false },
-  { id: "listening", label: "Listening", emoji: "\u{1F3A7}", kind: "activity", forBots: false },
-  { id: "gaming", label: "Gaming", emoji: "\u{1F579}\uFE0F", kind: "game", forBots: false },
-  { id: "vibing", label: "Vibing", emoji: "\u2728", kind: "status", forBots: false },
-  { id: "chilling", label: "Chilling", emoji: "\u{1F319}", kind: "status", forBots: false },
-  { id: "vanity", label: "Vanity", emoji: "\u{1F3F7}\uFE0F", kind: "vanity", forBots: false }
-];
-var ROLE_AXES = AXES.filter((a) => a.kind !== "game");
-var GAMES = [
-  { id: "minecraft", label: "Minecraft", emoji: "\u26CF\uFE0F", matches: ["minecraft"] }
-];
-function gameFor(activityName) {
-  const needle = activityName.trim().toLowerCase();
-  if (needle === "") return void 0;
-  return GAMES.find((g) => g.matches.some((m) => needle === m || needle.includes(m)));
-}
-
-// src/station/blocks.ts
-var text = (content) => ({ kind: "text", content });
-var state = (on) => on ? "\u{1F7E2} on" : "\u26AA off";
-var role = (id) => id === void 0 ? "no role" : `<@&${id}>`;
-var toggle = (id, on, bots) => ({
-  customId: `bard:toggle:${id}${bots ? ":bots" : ""}`,
-  label: on ? "Disable" : "Enable",
-  style: on ? 3 : 2
-});
-function stationBlocks(settings) {
-  const blocks2 = [
-    text("Toggle what BARD mirrors. A role set on an axis is what gets assigned.")
-  ];
-  for (const axis of AXES_FOR_STATION) {
-    const setting = settings.axes[axis.id];
-    const on = setting?.enabled === true;
-    blocks2.push({
-      kind: "section",
-      content: `${axis.emoji} **${axis.label}** \u2014 ${state(on)} \xB7 ${role(setting?.roleId)}`,
-      accessory: toggle(axis.id, on, false)
-    });
-  }
-  const bots = BOT_AXES;
-  if (bots.length > 0) {
-    blocks2.push(text("**Bots** \u2014 the same axes, for bot accounts"));
-    for (const axis of bots) {
-      const setting = settings.botAxes[axis.id];
-      const on = setting?.enabled === true;
-      blocks2.push({
-        kind: "section",
-        content: `${axis.emoji} **${axis.label}** (bots) \u2014 ${state(on)} \xB7 ${role(setting?.roleId)}`,
-        accessory: toggle(axis.id, on, true)
-      });
-    }
-  }
-  blocks2.push(text("Set roles with `/station` options. Per-game roles live in `/gaming`; keywords in `/vanity`."));
-  return blocks2;
-}
-function gamingBlocks(settings) {
-  const blocks2 = [
-    text("Pick a game to give it a role. The button opens that game\u2019s role picker.")
-  ];
-  for (const game of GAMES) {
-    const setting = settings.games[game.id];
-    const configured = setting?.roleId !== void 0;
-    blocks2.push({
-      kind: "section",
-      content: `${game.emoji} **${game.label}** \u2014 ${configured ? `<@&${setting?.roleId}>` : "no role"}`,
-      accessory: {
-        customId: `bard:game:${game.id}`,
-        label: configured ? "Change role" : "Set role",
-        style: 1
-      }
-    });
-  }
-  return blocks2;
-}
-function gameRolePicker(gameId, label) {
-  return {
-    kind: "entitySelect",
-    selectType: "role",
-    customId: `bard:gamerole:${gameId}`,
-    placeholder: `Role for ${label}`,
-    maxValues: 1
-  };
-}
-function vanityBlocks(settings) {
-  const keywords = settings.vanity.keywords;
-  const blocks2 = [
-    {
-      kind: "section",
-      content: `Grant ${role(settings.vanity.roleId)} when a member\u2019s custom status carries one of these.`,
-      accessory: { customId: "bard:vanity:add:", label: "List", style: 1 }
-    },
-    text(`${keywords.length}/${MAX_KEYWORDS} keywords \xB7 up to ${MAX_KEYWORD_LENGTH} characters each`)
-  ];
-  if (keywords.length === 0) {
-    blocks2.push(text("_No keywords yet. Press **List** to add the first one._"));
-  }
-  for (const word of keywords) {
-    blocks2.push({
-      kind: "section",
-      content: `\`${word}\``,
-      accessory: {
-        customId: `bard:vanity:del:${encodeURIComponent(word)}`,
-        label: "",
-        style: 4,
-        emoji: { name: "\u{1F5D1}\uFE0F" }
-      }
-    });
-  }
-  return blocks2;
-}
-var AXES_FOR_STATION = AXES.filter((a) => a.kind !== "game" && a.kind !== "vanity");
-var BOT_AXES = AXES.filter((a) => a.forBots);
-
 // src/commands/station.ts
-var ROLE_OPTIONS = [
-  { name: "in-voice", description: "Role for members in a voice channel" },
-  { name: "playing", description: "Role for members playing anything" },
-  { name: "streaming", description: "Role for members streaming" },
-  { name: "watching", description: "Role for members watching" },
-  { name: "listening", description: "Role for members listening to Spotify" },
-  { name: "vibing", description: "Role for members whose status says vibing" },
-  { name: "chilling", description: "Role for members whose status says chilling" },
-  { name: "vanity", description: "Role granted for a vanity keyword" },
-  { name: "in-voice-bots", description: "Role for BOT accounts in a voice channel" }
+var FIELDS = [
+  { option: "in-voice", label: "In voice", axis: "inVc", bots: false },
+  { option: "playing", label: "Playing", axis: "playing", bots: false },
+  { option: "streaming", label: "Streaming", axis: "streaming", bots: false },
+  { option: "watching", label: "Watching", axis: "watching", bots: false },
+  { option: "listening", label: "Listening", axis: "listening", bots: false },
+  { option: "vibing", label: "Vibing", axis: "vibing", bots: false },
+  { option: "chilling", label: "Chilling", axis: "chilling", bots: false },
+  { option: "vanity", label: "Vanity", axis: "vanity", bots: false },
+  { option: "in-voice-bots", label: "In voice (bots)", axis: "inVc", bots: true }
 ];
-var AXIS_OF = {
-  "in-voice": { axis: "inVc", bots: false },
-  playing: { axis: "playing", bots: false },
-  streaming: { axis: "streaming", bots: false },
-  watching: { axis: "watching", bots: false },
-  listening: { axis: "listening", bots: false },
-  vibing: { axis: "vibing", bots: false },
-  chilling: { axis: "chilling", bots: false },
-  vanity: { axis: "vanity", bots: false },
-  "in-voice-bots": { axis: "inVc", bots: true }
-};
 var stationCommand = defineCommand({
   name: "station",
-  description: "Configure BARD\u2019s status roles and open the station panel",
+  description: "Configure BARD\u2019s status roles, or open the station panel",
   pages: ["station"],
   guildOnly: true,
   /**
-   * THE PANEL IS NOT EPHEMERAL, AND THAT IS NOT A STYLE CHOICE.
-   *
-   * `render()` does `if (input.ephemeral === true) { components.push(textDisplay(sections.join('\n\n'))); }`
-   * — an ephemeral card renders its SECTIONS and drops every BLOCK, and it skips the title band too. A panel
-   * whose whole content is blocks therefore came back as one line of text with no chrome, which is what shipped
-   * for several deploys while I looked everywhere except this flag.
-   *
-   * The spec asks for private EPHEMERAL CONFIRMATIONS on every change. Those are the component handlers, which
-   * answer with `{ notice }` and are sent privately. The panel itself is a public, framed card, like every other
-   * page in this suite.
+   * PRIVATE, and it must stay private: a filled `/station` answers with a confirmation listing every role it
+   * assigned, and a confirmation that announces a guild's role configuration to the channel is not a
+   * confirmation, it is a disclosure. The panel is private for the same reason.
    */
-  ephemeral: false,
+  ephemeral: true,
   permissions: { rbac: "ADMIN" },
-  options: ROLE_OPTIONS.map((o) => ({
-    name: o.name,
-    description: o.description,
+  options: FIELDS.map((f) => ({
+    name: f.option,
+    description: `Role to grant when a member is ${f.label.toLowerCase()}`,
     type: 8,
-    // Discord ApplicationCommandOptionType.Role
     required: false
   })),
   execute: async (rawInteraction, context) => {
@@ -20303,33 +20166,32 @@ var stationCommand = defineCommand({
     const guildId = context.identity.guildId ?? "";
     const surface2 = requireSurface();
     const current = parseSettings(await surface2.read(guildId));
-    const passed = {};
-    for (const option of ROLE_OPTIONS) {
-      const picked = interaction.options.getRole(option.name);
-      if (picked !== null) passed[option.name] = picked.id;
-    }
+    const applied = [];
     let next = current;
-    const changed = [];
-    for (const [name, roleId] of Object.entries(passed)) {
-      const map2 = AXIS_OF[name];
-      if (map2 === void 0) continue;
-      if (map2.bots) {
-        const currentAxis = next.botAxes[map2.axis] ?? { enabled: false };
-        next = {
-          ...next,
-          botAxes: { ...next.botAxes, [map2.axis]: { enabled: currentAxis.enabled, roleId } }
-        };
+    for (const field of FIELDS) {
+      const picked = interaction.options.getRole(field.option);
+      if (picked === null) continue;
+      if (field.bots) {
+        const axis = next.botAxes[field.axis] ?? { enabled: false };
+        next = { ...next, botAxes: { ...next.botAxes, [field.axis]: { enabled: axis.enabled, roleId: picked.id } } };
       } else {
-        next = setAxisRole(next, map2.axis, roleId);
+        next = setAxisRole(next, field.axis, picked.id);
       }
-      changed.push(name);
+      applied.push({ label: field.label, roleId: picked.id });
     }
-    if (changed.length > 0) {
-      await surface2.write(guildId, next);
+    if (applied.length === 0) {
+      return { page: "station", data: context.data };
     }
+    await surface2.write(guildId, next);
     return {
       page: "station",
-      data: { blocks: stationBlocks(next), lines: ["Toggle what BARD mirrors, and set the role each axis grants."] }
+      data: {
+        lines: [
+          `**BARD \xB7 ${applied.length} role${applied.length === 1 ? "" : "s"} updated**`,
+          ...applied.map((row) => `**${row.label}** \xB7 <@&${row.roleId}>`),
+          "-# Open `/station` with no options to see the panel."
+        ]
+      }
     };
   }
 });
@@ -20340,59 +20202,140 @@ var gamingCommand = defineCommand({
   description: "Give each detected game its own role",
   pages: ["gaming"],
   guildOnly: true,
-  /**
-   * THE PANEL IS NOT EPHEMERAL, AND THAT IS NOT A STYLE CHOICE.
-   *
-   * `render()` does `if (input.ephemeral === true) { components.push(textDisplay(sections.join('\n\n'))); }`
-   * — an ephemeral card renders its SECTIONS and drops every BLOCK, and it skips the title band too. A panel
-   * whose whole content is blocks therefore came back as one line of text with no chrome, which is what shipped
-   * for several deploys while I looked everywhere except this flag.
-   *
-   * The spec asks for private EPHEMERAL CONFIRMATIONS on every change. Those are the component handlers, which
-   * answer with `{ notice }` and are sent privately. The panel itself is a public, framed card, like every other
-   * page in this suite.
-   */
-  ephemeral: false,
+  ephemeral: true,
   permissions: { rbac: "ADMIN" },
-  execute: async (_interaction, context) => {
-    const guildId = context.identity.guildId ?? "";
-    const settings = parseSettings(await requireSurface().read(guildId));
-    return {
-      page: "gaming",
-      data: { blocks: gamingBlocks(settings), lines: ["Give each detected game its own role."] }
-    };
-  }
+  execute: async (_interaction, context) => ({ page: "gaming", data: context.data })
 });
 
 // src/commands/vanity.ts
 var vanityCommand = defineCommand({
   name: "vanity",
-  description: "Maintain the keywords BARD looks for in a member\u2019s custom status",
+  description: "Maintain the keywords BARD looks for in a custom status",
   pages: ["vanity"],
   guildOnly: true,
-  /**
-   * THE PANEL IS NOT EPHEMERAL, AND THAT IS NOT A STYLE CHOICE.
-   *
-   * `render()` does `if (input.ephemeral === true) { components.push(textDisplay(sections.join('\n\n'))); }`
-   * — an ephemeral card renders its SECTIONS and drops every BLOCK, and it skips the title band too. A panel
-   * whose whole content is blocks therefore came back as one line of text with no chrome, which is what shipped
-   * for several deploys while I looked everywhere except this flag.
-   *
-   * The spec asks for private EPHEMERAL CONFIRMATIONS on every change. Those are the component handlers, which
-   * answer with `{ notice }` and are sent privately. The panel itself is a public, framed card, like every other
-   * page in this suite.
-   */
-  ephemeral: false,
+  ephemeral: true,
   permissions: { rbac: "ADMIN" },
-  execute: async (_interaction, context) => {
-    const guildId = context.identity.guildId ?? "";
-    const settings = parseSettings(await requireSurface().read(guildId));
-    return {
-      page: "vanity",
-      data: { blocks: vanityBlocks(settings), lines: ["Keywords BARD looks for in a member's custom status."] }
-    };
-  }
+  execute: async (_interaction, context) => ({ page: "vanity", data: context.data })
 });
+
+// src/station/axes.ts
+var AXES = [
+  { id: "inVc", label: "In voice", emojiName: "bard_voice", kind: "voice", forBots: true },
+  { id: "playing", label: "Playing", emojiName: "bard_playing", kind: "activity", forBots: true },
+  { id: "streaming", label: "Streaming", emojiName: "bard_streaming", kind: "activity", forBots: false },
+  { id: "watching", label: "Watching", emojiName: "bard_watching", kind: "activity", forBots: false },
+  { id: "listening", label: "Listening", emojiName: "bard_listening", kind: "activity", forBots: false },
+  { id: "gaming", label: "Gaming", emojiName: "bard_gaming", kind: "game", forBots: false },
+  { id: "vibing", label: "Vibing", emojiName: "bard_vibing", kind: "status", forBots: false },
+  { id: "chilling", label: "Chilling", emojiName: "bard_chilling", kind: "status", forBots: false },
+  { id: "vanity", label: "Vanity", emojiName: "bard_vanity", kind: "vanity", forBots: false }
+];
+var ROLE_AXES = AXES.filter((a) => a.kind !== "game");
+var GAMES = [
+  { id: "minecraft", label: "Minecraft", emojiName: "bard_minecraft", matches: ["minecraft"] }
+];
+function gameFor(activityName) {
+  const needle = activityName.trim().toLowerCase();
+  if (needle === "") return void 0;
+  return GAMES.find((g) => g.matches.some((m) => needle === m || needle.includes(m)));
+}
+
+// src/station/blocks.ts
+var text = (content) => ({ kind: "text", content });
+var roleOf = (id) => id === void 0 ? "no role" : `<@&${id}>`;
+var toggle = (ctx, axis, on, bots) => ({
+  customId: `bard:toggle:${ctx.invokerId}:${axis.id}${bots ? ":bots" : ""}`,
+  label: "",
+  style: on ? 3 : 4,
+  emojiName: axis.emojiName
+});
+var axisLine = (axis, setting) => `**${axis.label}** \xB7 ${roleOf(setting?.roleId)}`;
+function stationBlocks(settings, ctx) {
+  const blocks2 = [
+    text("**BARD**"),
+    text("-# Mirror a member\u2019s roles to their live presence."),
+    text("**Station**")
+  ];
+  for (const axis of AXES.filter((a) => a.kind !== "game" && a.kind !== "vanity")) {
+    const setting = settings.axes[axis.id];
+    blocks2.push({
+      kind: "section",
+      content: axisLine(axis, setting),
+      accessory: toggle(ctx, axis, setting?.enabled === true, false)
+    });
+  }
+  const botAxes = AXES.filter((a) => a.forBots);
+  if (botAxes.length > 0) {
+    blocks2.push(text("**Bots**"));
+    for (const axis of botAxes) {
+      const setting = settings.botAxes[axis.id];
+      blocks2.push({
+        kind: "section",
+        content: axisLine(axis, setting),
+        accessory: toggle(ctx, axis, setting?.enabled === true, true)
+      });
+    }
+  }
+  blocks2.push(text("-# Roles are set with `/station`\u2019s options \xB7 per-game roles in `/gaming` \xB7 keywords in `/vanity`"));
+  return blocks2;
+}
+function gamingBlocks(settings, ctx) {
+  const blocks2 = [
+    text("**BARD**"),
+    text("-# A role for each game BARD can detect."),
+    text("**Gaming**")
+  ];
+  for (const game of GAMES) {
+    const setting = settings.games[game.id];
+    blocks2.push({
+      kind: "section",
+      content: `**${game.label}** \xB7 ${roleOf(setting?.roleId)}`,
+      accessory: {
+        customId: `bard:game:${ctx.invokerId}:${game.id}`,
+        label: "",
+        style: setting?.roleId === void 0 ? 2 : 3,
+        emojiName: game.emojiName
+      }
+    });
+  }
+  return blocks2;
+}
+function gameRolePicker(gameId, label, ctx) {
+  return {
+    kind: "entitySelect",
+    selectType: "role",
+    customId: `bard:gamerole:${ctx.invokerId}:${gameId}`,
+    placeholder: `Role for ${label}`,
+    maxValues: 1
+  };
+}
+function vanityBlocks(settings, ctx) {
+  const keywords = settings.vanity.keywords;
+  const blocks2 = [
+    text("**BARD**"),
+    text(`-# Grant ${roleOf(settings.vanity.roleId)} when a custom status carries one of these.`),
+    text("**Vanity**"),
+    {
+      kind: "section",
+      content: `**${keywords.length}/${MAX_KEYWORDS}** keywords \xB7 up to ${MAX_KEYWORD_LENGTH} characters`,
+      accessory: { customId: `bard:vanity:add:${ctx.invokerId}:`, label: "List", style: 1 }
+    }
+  ];
+  if (keywords.length === 0) blocks2.push(text("-# No keywords yet. Press **List** to add the first one."));
+  for (const word of keywords) {
+    blocks2.push({
+      kind: "section",
+      content: `\`${word}\``,
+      accessory: {
+        customId: `bard:vanity:del:${ctx.invokerId}:${encodeURIComponent(word)}`,
+        label: "",
+        style: 4,
+        emoji: { name: "\u{1F5D1}\uFE0F" }
+      }
+    });
+  }
+  return blocks2;
+}
 
 // src/pages/station.page.ts
 var stationPage = definePage({
@@ -20400,7 +20343,8 @@ var stationPage = definePage({
   render: async (context) => {
     const surface2 = configSurface();
     const settings = surface2 === void 0 || context.guildId === null || context.guildId === void 0 ? EMPTY_SETTINGS : parseSettings(await surface2.read(context.guildId));
-    return { data: {}, blocks: stationBlocks(settings) };
+    const ctx = { invokerId: context.invokerId };
+    return { data: { lines: ["Toggle what BARD mirrors, and set the role each axis grants."] }, blocks: stationBlocks(settings, ctx) };
   }
 });
 
@@ -20410,7 +20354,8 @@ var gamingPage = definePage({
   render: async (context) => {
     const surface2 = configSurface();
     const settings = surface2 === void 0 || context.guildId === null || context.guildId === void 0 ? EMPTY_SETTINGS : parseSettings(await surface2.read(context.guildId));
-    return { data: {}, blocks: gamingBlocks(settings) };
+    const ctx = { invokerId: context.invokerId };
+    return { data: { lines: ["Give each detected game its own role."] }, blocks: gamingBlocks(settings, ctx) };
   }
 });
 
@@ -20420,18 +20365,18 @@ var vanityPage = definePage({
   render: async (context) => {
     const surface2 = configSurface();
     const settings = surface2 === void 0 || context.guildId === null || context.guildId === void 0 ? EMPTY_SETTINGS : parseSettings(await surface2.read(context.guildId));
-    return { data: {}, blocks: vanityBlocks(settings) };
+    const ctx = { invokerId: context.invokerId };
+    return { data: { lines: ["Keywords BARD looks for in a member's custom status."] }, blocks: vanityBlocks(settings, ctx) };
   }
 });
 
 // src/components/bard.components.ts
 var blocks = (b) => ({ blocks: b });
-async function readSettings(guildId) {
-  return parseSettings(await requireSurface().read(guildId));
-}
-async function write(guildId, settings) {
+var readSettings = async (guildId) => parseSettings(await requireSurface().read(guildId));
+var write = async (guildId, settings) => {
   await requireSurface().write(guildId, settings);
-}
+};
+var payload = (params, index) => params[index];
 var bardComponents = [
   {
     customIdPrefix: "bard:toggle:",
@@ -20439,13 +20384,14 @@ var bardComponents = [
     permissions: { rbac: "ADMIN" },
     deniedReason: "Managing BARD\u2019s axes needs Administrator.",
     build: async (invocation) => {
-      const axis = invocation.params[0];
-      const bots = invocation.params[1] === "bots";
+      const invoker = invocation.invokerId ?? invocation.params[0] ?? "";
+      const axis = payload(invocation.params, 1);
+      const bots = invocation.params[2] === "bots";
       const guildId = invocation.guildId ?? "";
       if (axis === void 0) return { notice: "That control names no axis." };
       const next = toggleAxis(await readSettings(guildId), axis, bots);
       await write(guildId, next);
-      return blocks(stationBlocks(next));
+      return blocks(stationBlocks(next, { invokerId: invoker }));
     }
   },
   {
@@ -20454,12 +20400,13 @@ var bardComponents = [
     permissions: { rbac: "ADMIN" },
     deniedReason: "Per-game roles need Administrator.",
     build: async (invocation) => {
-      const gameId = invocation.params[0];
+      const invoker = invocation.invokerId ?? invocation.params[0] ?? "";
+      const gameId = payload(invocation.params, 1);
       const game = GAMES.find((g) => g.id === gameId);
       if (gameId === void 0 || game === void 0) return { notice: "That game is not one BARD detects." };
       return blocks([
-        ...gamingBlocks(await readSettings(invocation.guildId ?? "")),
-        gameRolePicker(gameId, game.label)
+        ...gamingBlocks(await readSettings(invocation.guildId ?? ""), { invokerId: invoker }),
+        gameRolePicker(gameId, game.label, { invokerId: invoker })
       ]);
     }
   },
@@ -20469,16 +20416,16 @@ var bardComponents = [
     permissions: { rbac: "ADMIN" },
     deniedReason: "Per-game roles need Administrator.",
     build: async (invocation) => {
-      const gameId = invocation.params[0];
+      const invoker = invocation.invokerId ?? invocation.params[0] ?? "";
+      const gameId = payload(invocation.params, 1);
       const roleId = invocation.values?.[0];
       const guildId = invocation.guildId ?? "";
       if (gameId === void 0 || roleId === void 0) return { notice: "No role was picked." };
       const next = setGameRole(await readSettings(guildId), gameId, roleId);
       await write(guildId, next);
-      return blocks([
-        { kind: "text", content: `**${gameFor(gameId)?.label ?? gameId}** now grants <@&${roleId}>.` },
-        ...gamingBlocks(next)
-      ]);
+      return {
+        notice: `${gameFor(gameId)?.label ?? gameId} now grants that role.`
+      };
     }
   },
   {
@@ -20486,14 +20433,17 @@ var bardComponents = [
     ack: "none",
     permissions: { rbac: "ADMIN" },
     deniedReason: "Maintaining keywords needs Administrator.",
-    build: async () => textInputModal("bard:vanity:save:", "Add a vanity keyword", {
-      customId: "word",
-      label: "Word or phrase to detect in a custom status",
-      style: "short",
-      required: true,
-      maxLength: MAX_KEYWORD_LENGTH,
-      placeholder: "e.g. vibing"
-    })
+    build: async (invocation) => {
+      const invoker = invocation.invokerId ?? invocation.params[0] ?? "";
+      return textInputModal(`bard:vanity:save:${invoker}:`, "Add a vanity keyword", {
+        customId: "word",
+        label: "Word or phrase to detect in a custom status",
+        style: "short",
+        required: true,
+        maxLength: MAX_KEYWORD_LENGTH,
+        placeholder: "e.g. vibing"
+      });
+    }
   },
   {
     customIdPrefix: "bard:vanity:save:",
@@ -20501,12 +20451,13 @@ var bardComponents = [
     permissions: { rbac: "ADMIN" },
     deniedReason: "Maintaining keywords needs Administrator.",
     build: async (invocation) => {
+      const invoker = invocation.invokerId ?? invocation.params[0] ?? "";
       const guildId = invocation.guildId ?? "";
       const current = await readSettings(guildId);
       const result = addKeyword(current, invocation.fields?.["word"] ?? "");
       if (!result.ok) return { notice: result.reason };
       await write(guildId, result.settings);
-      return blocks(vanityBlocks(result.settings));
+      return blocks(vanityBlocks(result.settings, { invokerId: invoker }));
     }
   },
   {
@@ -20515,12 +20466,13 @@ var bardComponents = [
     permissions: { rbac: "ADMIN" },
     deniedReason: "Maintaining keywords needs Administrator.",
     build: async (invocation) => {
+      const invoker = invocation.invokerId ?? invocation.params[0] ?? "";
+      const raw = payload(invocation.params, 1);
       const guildId = invocation.guildId ?? "";
-      const raw = invocation.params[0];
       if (raw === void 0) return { notice: "That control names no keyword." };
       const next = removeKeyword(await readSettings(guildId), decodeURIComponent(raw));
       await write(guildId, next);
-      return blocks(vanityBlocks(next));
+      return blocks(vanityBlocks(next, { invokerId: invoker }));
     }
   }
 ];
@@ -20558,7 +20510,7 @@ function desiredRoleIds(facts, mapping) {
   return desired;
 }
 function diffRoles(desired, current, managed) {
-  const currentIds = new Set(current.map((role2) => role2.id));
+  const currentIds = new Set(current.map((role) => role.id));
   const add = [];
   const remove = [];
   for (const id of desired) if (!currentIds.has(id)) add.push(id);
@@ -20571,7 +20523,7 @@ function diffRoles(desired, current, managed) {
 }
 
 // src/station/reconcile.ts
-var roleOf = (settings, id) => {
+var roleOf2 = (settings, id) => {
   const axis = settings.axes[id];
   if (axis === void 0 || axis.enabled !== true || axis.roleId === void 0) return null;
   return axis.roleId;
@@ -20586,39 +20538,39 @@ function toRoleMapping(settings) {
     // The reconciler's `gamingRoleId` is the "playing anything" role — the axis the panel calls
     // `playing`. Per-game roles are handled separately, by `desiredRolesFor`, because a member playing
     // Minecraft and a member playing Terraria hold the same playing role and different game roles.
-    gamingRoleId: roleOf(settings, "playing"),
-    watchingRoleId: roleOf(settings, "watching"),
-    streamingRoleId: roleOf(settings, "streaming"),
-    listeningRoleId: roleOf(settings, "listening"),
-    humanVoiceRoleId: roleOf(settings, "inVc"),
+    gamingRoleId: roleOf2(settings, "playing"),
+    watchingRoleId: roleOf2(settings, "watching"),
+    streamingRoleId: roleOf2(settings, "streaming"),
+    listeningRoleId: roleOf2(settings, "listening"),
+    humanVoiceRoleId: roleOf2(settings, "inVc"),
     botVoiceRoleId: botRoleOf(settings, "inVc"),
-    statusMatchRoleId: roleOf(settings, "vibing") ?? roleOf(settings, "chilling"),
+    statusMatchRoleId: roleOf2(settings, "vibing") ?? roleOf2(settings, "chilling"),
     statusKeywords: settings.vanity.keywords,
     manageBots: settings.botAxes["inVc"]?.enabled === true
   };
 }
-function toFacts(state2) {
+function toFacts(state) {
   return {
-    isBot: state2.isBot,
-    inVoice: state2.inVoice,
-    playing: state2.playing,
-    watching: state2.watching,
-    streaming: state2.streaming,
-    listening: state2.listening,
-    customStatus: state2.customStatus
+    isBot: state.isBot,
+    inVoice: state.inVoice,
+    playing: state.playing,
+    watching: state.watching,
+    streaming: state.streaming,
+    listening: state.listening,
+    customStatus: state.customStatus
   };
 }
-function desiredRolesFor(state2, settings) {
-  const desired = desiredRoleIds(toFacts(state2), toRoleMapping(settings));
-  if (state2.activityName !== void 0) {
-    const game = gameFor(state2.activityName);
+function desiredRolesFor(state, settings) {
+  const desired = desiredRoleIds(toFacts(state), toRoleMapping(settings));
+  if (state.activityName !== void 0) {
+    const game = gameFor(state.activityName);
     if (game !== void 0) {
       const setting = settings.games[game.id];
       if (setting?.enabled === true && setting.roleId !== void 0) desired.add(setting.roleId);
     }
   }
-  if (settings.vanity.enabled && settings.vanity.roleId !== void 0 && !state2.isBot) {
-    if (statusAdvertisesServer(state2.customStatus, settings.vanity.keywords)) {
+  if (settings.vanity.enabled && settings.vanity.roleId !== void 0 && !state.isBot) {
+    if (statusAdvertisesServer(state.customStatus, settings.vanity.keywords)) {
       desired.add(settings.vanity.roleId);
     }
   }
@@ -20788,7 +20740,7 @@ var bardEvents = [
 // src/manifest.generated.ts
 var manifest = {
   "name": "bard",
-  "version": "2.7.0",
+  "version": "3.0.0",
   "description": "Mirror a member's roles to their live presence, voice, games and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",
@@ -20797,7 +20749,19 @@ var manifest = {
     "displayName": "BARD",
     "icon": "dumby_bard",
     "iconAsset": "assets/icon.png",
-    "accent": "#F09010"
+    "accent": "#F09010",
+    "icons": {
+      "bard_voice": "assets/emoji/bard_voice.png",
+      "bard_playing": "assets/emoji/bard_playing.png",
+      "bard_streaming": "assets/emoji/bard_streaming.png",
+      "bard_watching": "assets/emoji/bard_watching.png",
+      "bard_listening": "assets/emoji/bard_listening.png",
+      "bard_vibing": "assets/emoji/bard_vibing.png",
+      "bard_chilling": "assets/emoji/bard_chilling.png",
+      "bard_gaming": "assets/emoji/bard_gaming.png",
+      "bard_vanity": "assets/emoji/bard_vanity.png",
+      "bard_minecraft": "assets/emoji/bard_minecraft.png"
+    }
   },
   "marketplaceCategory": "community",
   "intents": [
@@ -20811,19 +20775,19 @@ var manifest = {
       "name": "station",
       "description": "Configure status roles and open the station panel",
       "guildOnly": true,
-      "ephemeral": false
+      "ephemeral": true
     },
     {
       "name": "gaming",
       "description": "Give each detected game its own role",
       "guildOnly": true,
-      "ephemeral": false
+      "ephemeral": true
     },
     {
       "name": "vanity",
       "description": "Maintain the keywords BARD looks for in a custom status",
       "guildOnly": true,
-      "ephemeral": false
+      "ephemeral": true
     }
   ],
   "events": [

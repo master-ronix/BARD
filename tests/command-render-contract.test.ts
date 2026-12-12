@@ -5,57 +5,53 @@ import { gamingCommand } from '../src/commands/gaming.js';
 import { vanityCommand } from '../src/commands/vanity.js';
 
 /**
- * THE CONTRACT THAT COST SEVEN DEPLOYS.
+ * What a command returns is what the router renders, and the router reads `declaredResponse.data.blocks`.
  *
- * `command-router.ts` renders a page from the COMMAND'S RETURNED `data`:
- *
- *   const declaredPageData = (declaredResponse as { data?: ... })?.data;
- *   ...(Array.isArray(declaredPageData?.['blocks']) ? splitPageBlocks(declaredPageData['blocks']) : {})
- *
- * A command that returns its own state object instead of `{ blocks }` attaches nothing, and the framework
- * stringifies that object into the panel — `[object Object]` under the default media block, with no banner,
- * identity band or footer. Every earlier fix (the return shape, the module context, the block vocabulary) was
- * necessary and none of them could help while the command was not returning blocks at all.
+ * A page builds the blocks (it is the only place that knows the invoker and can resolve icons); the command
+ * passes that page data through untouched when it has nothing of its own to say. A filled `/station` returns a
+ * CONFIRMATION instead, never the panel.
  */
-const fakeSurface = {
-  read: async () => ({}),
-  write: async () => undefined,
-};
+const fakeSurface = { read: async () => ({}), write: async () => undefined };
 
 beforeEach(() => {
   captureWriter({ tryResolve: (token: symbol) => (token === CONFIG_WRITER_TOKEN ? fakeSurface : undefined) });
 });
 
+const pageData = { blocks: [{ kind: 'text', content: 'x' }], lines: ['summary'] };
 const interaction = { options: { getRole: () => null } } as never;
-const context = { identity: { guildId: 'g1' }, config: {}, module: {} } as never;
+const context = { identity: { guildId: 'g1' }, config: {}, module: {}, data: pageData } as never;
 
-const commands = [
-  { name: 'station', command: stationCommand },
-  { name: 'gaming', command: gamingCommand },
-  { name: 'vanity', command: vanityCommand },
-];
-
-describe("a command's returned data carries the blocks the router renders", () => {
-  for (const { name, command } of commands) {
-    test(`/${name} returns data.blocks as a non-empty array`, async () => {
-      const result = (await command.execute(interaction, context)) as unknown as {
-        page?: string;
-        data?: { blocks?: unknown };
-      };
-      expect(result.page).toBe(name);
-      expect(Array.isArray(result.data?.blocks)).toBe(true);
-      expect((result.data?.blocks as unknown[]).length).toBeGreaterThan(0);
-    });
-
-    test(`/${name} carries lines as well as blocks, and nothing else`, async () => {
-      const result = (await command.execute(interaction, context)) as unknown as { data?: Record<string, unknown> };
-      const keys = Object.keys(result.data ?? {}).sort();
-      // BOTH are required. `blocks` is drawn; `lines` is what the page LAYOUT reads. Without `lines`,
-      // `derivePageSections` falls through to `genericSections`, which does `String(first[1])` on the blocks
-      // array — twelve `[object Object]`s joined by commas. Without `blocks`, there is nothing to draw.
-      expect(keys).toEqual(['blocks', 'lines']);
-      expect(Array.isArray(result.data?.['lines'])).toBe(true);
-      expect((result.data?.['lines'] as string[]).every((l) => typeof l === 'string' && l.trim() !== '')).toBe(true);
+describe('a command passes the page data through, unchanged', () => {
+  for (const [name, command] of [['gaming', gamingCommand], ['vanity', vanityCommand]] as const) {
+    test(`/${name} returns the page's blocks and lines`, async () => {
+      const out = (await command.execute(interaction, context)) as unknown as { page?: string; data?: Record<string, unknown> };
+      expect(out.page).toBe(name);
+      expect(out.data?.['blocks']).toEqual(pageData.blocks);
+      expect(out.data?.['lines']).toEqual(pageData.lines);
     });
   }
+
+  test('/station with no options returns the panel', async () => {
+    const out = (await stationCommand.execute(interaction, context)) as unknown as { data?: Record<string, unknown> };
+    expect(out.data?.['blocks']).toEqual(pageData.blocks);
+  });
+});
+
+describe('/station with options answers with a confirmation, not the panel', () => {
+  test('the reply lists every assigned role and carries no blocks', async () => {
+    const withRoles = {
+      options: {
+        getRole: (name: string) =>
+          name === 'in-voice' ? { id: 'r-voice' } : name === 'playing' ? { id: 'r-play' } : null,
+      },
+    } as never;
+    const out = (await stationCommand.execute(withRoles, context)) as unknown as {
+      data?: { lines?: string[]; blocks?: unknown };
+    };
+    expect(out.data?.['blocks']).toBeUndefined();
+    const text = (out.data?.['lines'] ?? []).join('\n');
+    expect(text).toContain('2 roles updated');
+    expect(text).toContain('<@&r-voice>');
+    expect(text).toContain('<@&r-play>');
+  });
 });

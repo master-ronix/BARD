@@ -15,9 +15,9 @@ import { requireSurface } from '../station/writer.js';
 /**
  * The controls behind the three panels.
  *
- * Every handler answers with BLOCKS rather than a message, so the framework frames the re-render exactly as
- * it framed the first render (UR-20261124-203). A change that cannot be applied answers with a notice
- * instead, which is the private grammar the owner asked for on every mutation.
+ * EVERY customId carries the invoker as its FIRST segment after the prefix — `bard:toggle:<userId>:<axis>`.
+ * The adapter reads `params[0]` as the invoker and refuses a control whose id does not match the person
+ * pressing it (`component-invoker-mismatch`), which is why no button in the first build did anything.
  */
 export interface BardComponentHandler {
   readonly customIdPrefix: string;
@@ -27,6 +27,7 @@ export interface BardComponentHandler {
   readonly build: (invocation: {
     readonly customId: string;
     readonly params: readonly string[];
+    readonly invokerId?: string;
     readonly guildId?: string;
     readonly values?: readonly string[];
     readonly fields?: Readonly<Record<string, string>>;
@@ -35,28 +36,31 @@ export interface BardComponentHandler {
 
 const blocks = (b: readonly unknown[]) => ({ blocks: b });
 
-async function readSettings(guildId: string): Promise<BardSettings> {
-  return parseSettings(await requireSurface().read(guildId));
-}
+const readSettings = async (guildId: string): Promise<BardSettings> =>
+  parseSettings(await requireSurface().read(guildId));
 
-async function write(guildId: string, settings: BardSettings): Promise<void> {
+const write = async (guildId: string, settings: BardSettings): Promise<void> => {
   await requireSurface().write(guildId, settings as unknown as Record<string, unknown>);
-}
+};
+
+/** `params[0]` is the invoker, so the payload starts at index 1. */
+const payload = (params: readonly string[], index: number): string | undefined => params[index];
 
 export const bardComponents: readonly BardComponentHandler[] = [
   {
     customIdPrefix: 'bard:toggle:',
     ack: 'update',
     permissions: { rbac: 'ADMIN' },
-    deniedReason: 'Managing BARD\u2019s axes needs Administrator.',
+    deniedReason: 'Managing BARD’s axes needs Administrator.',
     build: async (invocation) => {
-      const axis = invocation.params[0];
-      const bots = invocation.params[1] === 'bots';
+      const invoker = invocation.invokerId ?? invocation.params[0] ?? '';
+      const axis = payload(invocation.params, 1);
+      const bots = invocation.params[2] === 'bots';
       const guildId = invocation.guildId ?? '';
       if (axis === undefined) return { notice: 'That control names no axis.' };
       const next = toggleAxis(await readSettings(guildId), axis, bots);
       await write(guildId, next);
-      return blocks(stationBlocks(next));
+      return blocks(stationBlocks(next, { invokerId: invoker }));
     },
   },
   {
@@ -65,12 +69,13 @@ export const bardComponents: readonly BardComponentHandler[] = [
     permissions: { rbac: 'ADMIN' },
     deniedReason: 'Per-game roles need Administrator.',
     build: async (invocation) => {
-      const gameId = invocation.params[0];
+      const invoker = invocation.invokerId ?? invocation.params[0] ?? '';
+      const gameId = payload(invocation.params, 1);
       const game = GAMES.find((g) => g.id === gameId);
       if (gameId === undefined || game === undefined) return { notice: 'That game is not one BARD detects.' };
       return blocks([
-        ...gamingBlocks(await readSettings(invocation.guildId ?? '')),
-        gameRolePicker(gameId, game.label),
+        ...gamingBlocks(await readSettings(invocation.guildId ?? ''), { invokerId: invoker }),
+        gameRolePicker(gameId, game.label, { invokerId: invoker }),
       ]);
     },
   },
@@ -80,16 +85,16 @@ export const bardComponents: readonly BardComponentHandler[] = [
     permissions: { rbac: 'ADMIN' },
     deniedReason: 'Per-game roles need Administrator.',
     build: async (invocation) => {
-      const gameId = invocation.params[0];
+      const invoker = invocation.invokerId ?? invocation.params[0] ?? '';
+      const gameId = payload(invocation.params, 1);
       const roleId = invocation.values?.[0];
       const guildId = invocation.guildId ?? '';
       if (gameId === undefined || roleId === undefined) return { notice: 'No role was picked.' };
       const next = setGameRole(await readSettings(guildId), gameId, roleId);
       await write(guildId, next);
-      return blocks([
-        { kind: 'text', content: `**${gameFor(gameId)?.label ?? gameId}** now grants <@&${roleId}>.` },
-        ...gamingBlocks(next),
-      ]);
+      return {
+        notice: `${gameFor(gameId)?.label ?? gameId} now grants that role.`,
+      };
     },
   },
   {
@@ -97,15 +102,17 @@ export const bardComponents: readonly BardComponentHandler[] = [
     ack: 'none',
     permissions: { rbac: 'ADMIN' },
     deniedReason: 'Maintaining keywords needs Administrator.',
-    build: async () =>
-      textInputModal('bard:vanity:save:', 'Add a vanity keyword', {
+    build: async (invocation) => {
+      const invoker = invocation.invokerId ?? invocation.params[0] ?? '';
+      return textInputModal(`bard:vanity:save:${invoker}:`, 'Add a vanity keyword', {
         customId: 'word',
         label: 'Word or phrase to detect in a custom status',
         style: 'short',
         required: true,
         maxLength: MAX_KEYWORD_LENGTH,
         placeholder: 'e.g. vibing',
-      }),
+      });
+    },
   },
   {
     customIdPrefix: 'bard:vanity:save:',
@@ -113,12 +120,13 @@ export const bardComponents: readonly BardComponentHandler[] = [
     permissions: { rbac: 'ADMIN' },
     deniedReason: 'Maintaining keywords needs Administrator.',
     build: async (invocation) => {
+      const invoker = invocation.invokerId ?? invocation.params[0] ?? '';
       const guildId = invocation.guildId ?? '';
       const current = await readSettings(guildId);
       const result = addKeyword(current, invocation.fields?.['word'] ?? '');
       if (!result.ok) return { notice: result.reason };
       await write(guildId, result.settings);
-      return blocks(vanityBlocks(result.settings));
+      return blocks(vanityBlocks(result.settings, { invokerId: invoker }));
     },
   },
   {
@@ -127,12 +135,13 @@ export const bardComponents: readonly BardComponentHandler[] = [
     permissions: { rbac: 'ADMIN' },
     deniedReason: 'Maintaining keywords needs Administrator.',
     build: async (invocation) => {
+      const invoker = invocation.invokerId ?? invocation.params[0] ?? '';
+      const raw = payload(invocation.params, 1);
       const guildId = invocation.guildId ?? '';
-      const raw = invocation.params[0];
       if (raw === undefined) return { notice: 'That control names no keyword.' };
       const next = removeKeyword(await readSettings(guildId), decodeURIComponent(raw));
       await write(guildId, next);
-      return blocks(vanityBlocks(next));
+      return blocks(vanityBlocks(next, { invokerId: invoker }));
     },
   },
 ];

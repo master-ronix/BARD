@@ -1,6 +1,6 @@
 {
   "name": "bard",
-  "version": "2.7.0",
+  "version": "3.0.0",
   "description": "Mirror a member's roles to their live presence, voice, games and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",
@@ -9,7 +9,19 @@
     "displayName": "BARD",
     "icon": "dumby_bard",
     "iconAsset": "assets/icon.png",
-    "accent": "#F09010"
+    "accent": "#F09010",
+    "icons": {
+      "bard_voice": "assets/emoji/bard_voice.png",
+      "bard_playing": "assets/emoji/bard_playing.png",
+      "bard_streaming": "assets/emoji/bard_streaming.png",
+      "bard_watching": "assets/emoji/bard_watching.png",
+      "bard_listening": "assets/emoji/bard_listening.png",
+      "bard_vibing": "assets/emoji/bard_vibing.png",
+      "bard_chilling": "assets/emoji/bard_chilling.png",
+      "bard_gaming": "assets/emoji/bard_gaming.png",
+      "bard_vanity": "assets/emoji/bard_vanity.png",
+      "bard_minecraft": "assets/emoji/bard_minecraft.png"
+    }
   },
   "marketplaceCategory": "community",
   "intents": [
@@ -23,19 +35,19 @@
       "name": "station",
       "description": "Configure status roles and open the station panel",
       "guildOnly": true,
-      "ephemeral": false
+      "ephemeral": true
     },
     {
       "name": "gaming",
       "description": "Give each detected game its own role",
       "guildOnly": true,
-      "ephemeral": false
+      "ephemeral": true
     },
     {
       "name": "vanity",
       "description": "Maintain the keywords BARD looks for in a custom status",
       "guildOnly": true,
-      "ephemeral": false
+      "ephemeral": true
     }
   ],
   "events": [

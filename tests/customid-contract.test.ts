@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import manifest from '../src/manifest.generated.js';
 import { stationBlocks, gamingBlocks, vanityBlocks } from '../src/station/blocks.js';
+const ctx = { invokerId: 'u1' };
 import { EMPTY_SETTINGS } from '../src/station/settings.js';
 
 /**
@@ -45,9 +46,9 @@ describe('component prefixes', () => {
   test('every control a panel emits starts with a declared prefix', () => {
     const settings = { ...EMPTY_SETTINGS, vanity: { enabled: true, roleId: 'r1', keywords: ['vibing', 'nova'] } };
     const ids = [
-      ...customIdsOf(stationBlocks(settings)),
-      ...customIdsOf(gamingBlocks(settings)),
-      ...customIdsOf(vanityBlocks(settings)),
+      ...customIdsOf(stationBlocks(settings, ctx)),
+      ...customIdsOf(gamingBlocks(settings, ctx)),
+      ...customIdsOf(vanityBlocks(settings, ctx)),
     ];
     expect(ids.length).toBeGreaterThan(0);
     const orphans = ids.filter((id) => !declared.some((p) => id.startsWith(p)));
@@ -63,7 +64,7 @@ describe('the block vocabulary', () => {
    */
   test('every block a panel emits uses `kind`, never `type`', () => {
     const settings = { ...EMPTY_SETTINGS, vanity: { enabled: true, roleId: 'r1', keywords: ['vibing'] } };
-    const all = [...stationBlocks(settings), ...gamingBlocks(settings), ...vanityBlocks(settings)];
+    const all = [...stationBlocks(settings, ctx), ...gamingBlocks(settings, ctx), ...vanityBlocks(settings, ctx)];
     const kinds = new Set(['text', 'section', 'row', 'select', 'entitySelect']);
     for (const block of all as readonly Record<string, unknown>[]) {
       expect(typeof block['kind']).toBe('string');
@@ -74,7 +75,7 @@ describe('the block vocabulary', () => {
 
   test('a section accessory is a button object, and its emoji is an object not a string', () => {
     const settings = { ...EMPTY_SETTINGS, vanity: { enabled: true, roleId: 'r1', keywords: ['vibing'] } };
-    for (const block of vanityBlocks(settings) as readonly Record<string, unknown>[]) {
+    for (const block of vanityBlocks(settings, ctx) as readonly Record<string, unknown>[]) {
       if (block['kind'] !== 'section') continue;
       const accessory = block['accessory'] as Record<string, unknown>;
       expect(typeof accessory['label']).toBe('string');

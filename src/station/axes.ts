@@ -11,23 +11,26 @@ export interface Axis {
   /** The config key AND the customId segment. Stable: changing it orphans a guild's settings. */
   readonly id: string;
   readonly label: string;
-  /** A unicode emoji, so the panel needs no uploaded artwork to render. */
-  readonly emoji: string;
+  /**
+   * The name of BARD's OWN uploaded icon for this axis (`ui.icons`), resolved by the framework to a custom
+   * emoji at render time. No unicode glyph is used anywhere in the interface.
+   */
+  readonly emojiName: string;
   readonly kind: AxisKind;
   /** True when the axis applies to bots as well as people. */
   readonly forBots: boolean;
 }
 
 export const AXES: readonly Axis[] = [
-  { id: 'inVc', label: 'In voice', emoji: '🔊', kind: 'voice', forBots: true },
-  { id: 'playing', label: 'Playing', emoji: '🎮', kind: 'activity', forBots: true },
-  { id: 'streaming', label: 'Streaming', emoji: '📡', kind: 'activity', forBots: false },
-  { id: 'watching', label: 'Watching', emoji: '📺', kind: 'activity', forBots: false },
-  { id: 'listening', label: 'Listening', emoji: '🎧', kind: 'activity', forBots: false },
-  { id: 'gaming', label: 'Gaming', emoji: '🕹️', kind: 'game', forBots: false },
-  { id: 'vibing', label: 'Vibing', emoji: '✨', kind: 'status', forBots: false },
-  { id: 'chilling', label: 'Chilling', emoji: '🌙', kind: 'status', forBots: false },
-  { id: 'vanity', label: 'Vanity', emoji: '🏷️', kind: 'vanity', forBots: false },
+  { id: 'inVc', label: 'In voice', emojiName: 'bard_voice', kind: 'voice', forBots: true },
+  { id: 'playing', label: 'Playing', emojiName: 'bard_playing', kind: 'activity', forBots: true },
+  { id: 'streaming', label: 'Streaming', emojiName: 'bard_streaming', kind: 'activity', forBots: false },
+  { id: 'watching', label: 'Watching', emojiName: 'bard_watching', kind: 'activity', forBots: false },
+  { id: 'listening', label: 'Listening', emojiName: 'bard_listening', kind: 'activity', forBots: false },
+  { id: 'gaming', label: 'Gaming', emojiName: 'bard_gaming', kind: 'game', forBots: false },
+  { id: 'vibing', label: 'Vibing', emojiName: 'bard_vibing', kind: 'status', forBots: false },
+  { id: 'chilling', label: 'Chilling', emojiName: 'bard_chilling', kind: 'status', forBots: false },
+  { id: 'vanity', label: 'Vanity', emojiName: 'bard_vanity', kind: 'vanity', forBots: false },
 ] as const;
 
 export function axisById(id: string): Axis | undefined {
@@ -47,13 +50,13 @@ export const ROLE_AXES: readonly Axis[] = AXES.filter((a) => a.kind !== 'game');
 export interface Game {
   readonly id: string;
   readonly label: string;
-  readonly emoji: string;
+  readonly emojiName: string;
   /** Every activity name that means this game. */
   readonly matches: readonly string[];
 }
 
 export const GAMES: readonly Game[] = [
-  { id: 'minecraft', label: 'Minecraft', emoji: '⛏️', matches: ['minecraft'] },
+  { id: 'minecraft', label: 'Minecraft', emojiName: 'bard_minecraft', matches: ['minecraft'] },
 ] as const;
 
 export function gameFor(activityName: string): Game | undefined {
