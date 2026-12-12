@@ -5,7 +5,7 @@
  * reads `params[0]` as the invoker and refuses a control whose id does not match the person pressing it —
  * `component-invoker-mismatch`, which is why no button worked.
  */
-import { AXES, GAMES, type Axis, type Game } from './axes.js';
+import { AXES, GAMES, type Axis } from './axes.js';
 import { MAX_KEYWORDS, MAX_KEYWORD_LENGTH, type BardSettings } from './settings.js';
 
 export interface PageActionButton {
@@ -63,15 +63,19 @@ const toggle = (ctx: RenderCtx, axis: Axis, on: boolean, bots: boolean): PageAct
   emojiName: axis.emojiName,
 });
 
+/**
+ * The axis line.
+ *
+ * The icon is a `:name:` TOKEN in the text, which the renderer resolves through `resolveText` — the same
+ * registry the buttons use. So every listed name is prefixed by its own icon, not only the controls.
+ */
 const axisLine = (axis: Axis, setting: { enabled: boolean; roleId?: string } | undefined): string =>
-  `**${axis.label}** · ${roleOf(setting?.roleId)}`;
+  `:${axis.emojiName}: **${axis.label}** · ${roleOf(setting?.roleId)}`;
 
 export function stationBlocks(settings: BardSettings, ctx: RenderCtx): RenderBlock[] {
-  const blocks: RenderBlock[] = [
-    text('**BARD**'),
-    text('-# Mirror a member’s roles to their live presence.'),
-    text('**Station**'),
-  ];
+  // ONE title. The frame already names the module; a second "BARD", a description and a page heading
+  // beneath it is three ways of saying the same thing.
+  const blocks: RenderBlock[] = [text('**BARD · Station**')];
   for (const axis of AXES.filter((a) => a.kind !== 'game' && a.kind !== 'vanity')) {
     const setting = settings.axes[axis.id];
     blocks.push({
@@ -82,7 +86,7 @@ export function stationBlocks(settings: BardSettings, ctx: RenderCtx): RenderBlo
   }
   const botAxes = AXES.filter((a) => a.forBots);
   if (botAxes.length > 0) {
-    blocks.push(text('**Bots**'));
+    blocks.push(text('**Bots** — the same axes, for bot accounts'));
     for (const axis of botAxes) {
       const setting = settings.botAxes[axis.id];
       blocks.push({
@@ -92,21 +96,16 @@ export function stationBlocks(settings: BardSettings, ctx: RenderCtx): RenderBlo
       });
     }
   }
-  blocks.push(text('-# Roles are set with `/station`’s options · per-game roles in `/gaming` · keywords in `/vanity`'));
   return blocks;
 }
 
 export function gamingBlocks(settings: BardSettings, ctx: RenderCtx): RenderBlock[] {
-  const blocks: RenderBlock[] = [
-    text('**BARD**'),
-    text('-# A role for each game BARD can detect.'),
-    text('**Gaming**'),
-  ];
+  const blocks: RenderBlock[] = [text('**BARD · Gaming**')];
   for (const game of GAMES) {
     const setting = settings.games[game.id];
     blocks.push({
       kind: 'section',
-      content: `**${game.label}** · ${roleOf(setting?.roleId)}`,
+      content: `:${game.emojiName}: **${game.label}** · ${roleOf(setting?.roleId)}`,
       accessory: {
         customId: `bard:game:${ctx.invokerId}:${game.id}`,
         label: '',
@@ -131,16 +130,15 @@ export function gameRolePicker(gameId: string, label: string, ctx: RenderCtx): R
 export function vanityBlocks(settings: BardSettings, ctx: RenderCtx): RenderBlock[] {
   const keywords = settings.vanity.keywords;
   const blocks: RenderBlock[] = [
-    text('**BARD**'),
-    text(`-# Grant ${roleOf(settings.vanity.roleId)} when a custom status carries one of these.`),
-    text('**Vanity**'),
+    text('**BARD · Vanity**'),
+    text(`:bard_vanity: ${roleOf(settings.vanity.roleId)} granted on a matching status`),
     {
       kind: 'section',
       content: `**${keywords.length}/${MAX_KEYWORDS}** keywords · up to ${MAX_KEYWORD_LENGTH} characters`,
       accessory: { customId: `bard:vanity:add:${ctx.invokerId}:`, label: 'List', style: 1 },
     },
   ];
-  if (keywords.length === 0) blocks.push(text('-# No keywords yet. Press **List** to add the first one.'));
+  if (keywords.length === 0) blocks.push(text('-# No keywords yet.'));
   for (const word of keywords) {
     blocks.push({
       kind: 'section',
@@ -180,4 +178,24 @@ export function stationConfirmationBlocks(
   }
   blocks.push(text('-# Open `/station` with no options to see the panel.'));
   return blocks;
+}
+
+/** A popup whose control is a ROLE dropdown (modal action row, role select = type 6). */
+export function roleSelectModal(
+  customId: string,
+  title: string,
+  input: { readonly customId: string; readonly placeholder?: string; readonly required?: boolean },
+): Record<string, unknown> {
+  return {
+    custom_id: customId,
+    title,
+    components: [
+      { type: 1, components: [
+        { type: 6, custom_id: input.customId,
+          ...(input.placeholder !== undefined ? { placeholder: input.placeholder } : {}),
+          max_values: 1,
+          ...(input.required !== undefined ? { required: input.required } : {}) },
+      ] },
+    ],
+  };
 }

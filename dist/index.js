@@ -20249,13 +20249,9 @@ var toggle = (ctx, axis, on, bots) => ({
   style: on ? 3 : 4,
   emojiName: axis.emojiName
 });
-var axisLine = (axis, setting) => `**${axis.label}** \xB7 ${roleOf(setting?.roleId)}`;
+var axisLine = (axis, setting) => `:${axis.emojiName}: **${axis.label}** \xB7 ${roleOf(setting?.roleId)}`;
 function stationBlocks(settings, ctx) {
-  const blocks2 = [
-    text("**BARD**"),
-    text("-# Mirror a member\u2019s roles to their live presence."),
-    text("**Station**")
-  ];
+  const blocks2 = [text("**BARD \xB7 Station**")];
   for (const axis of AXES.filter((a) => a.kind !== "game" && a.kind !== "vanity")) {
     const setting = settings.axes[axis.id];
     blocks2.push({
@@ -20266,7 +20262,7 @@ function stationBlocks(settings, ctx) {
   }
   const botAxes = AXES.filter((a) => a.forBots);
   if (botAxes.length > 0) {
-    blocks2.push(text("**Bots**"));
+    blocks2.push(text("**Bots** \u2014 the same axes, for bot accounts"));
     for (const axis of botAxes) {
       const setting = settings.botAxes[axis.id];
       blocks2.push({
@@ -20276,20 +20272,15 @@ function stationBlocks(settings, ctx) {
       });
     }
   }
-  blocks2.push(text("-# Roles are set with `/station`\u2019s options \xB7 per-game roles in `/gaming` \xB7 keywords in `/vanity`"));
   return blocks2;
 }
 function gamingBlocks(settings, ctx) {
-  const blocks2 = [
-    text("**BARD**"),
-    text("-# A role for each game BARD can detect."),
-    text("**Gaming**")
-  ];
+  const blocks2 = [text("**BARD \xB7 Gaming**")];
   for (const game of GAMES) {
     const setting = settings.games[game.id];
     blocks2.push({
       kind: "section",
-      content: `**${game.label}** \xB7 ${roleOf(setting?.roleId)}`,
+      content: `:${game.emojiName}: **${game.label}** \xB7 ${roleOf(setting?.roleId)}`,
       accessory: {
         customId: `bard:game:${ctx.invokerId}:${game.id}`,
         label: "",
@@ -20300,28 +20291,18 @@ function gamingBlocks(settings, ctx) {
   }
   return blocks2;
 }
-function gameRolePicker(gameId, label, ctx) {
-  return {
-    kind: "entitySelect",
-    selectType: "role",
-    customId: `bard:gamerole:${ctx.invokerId}:${gameId}`,
-    placeholder: `Role for ${label}`,
-    maxValues: 1
-  };
-}
 function vanityBlocks(settings, ctx) {
   const keywords = settings.vanity.keywords;
   const blocks2 = [
-    text("**BARD**"),
-    text(`-# Grant ${roleOf(settings.vanity.roleId)} when a custom status carries one of these.`),
-    text("**Vanity**"),
+    text("**BARD \xB7 Vanity**"),
+    text(`:bard_vanity: ${roleOf(settings.vanity.roleId)} granted on a matching status`),
     {
       kind: "section",
       content: `**${keywords.length}/${MAX_KEYWORDS}** keywords \xB7 up to ${MAX_KEYWORD_LENGTH} characters`,
       accessory: { customId: `bard:vanity:add:${ctx.invokerId}:`, label: "List", style: 1 }
     }
   ];
-  if (keywords.length === 0) blocks2.push(text("-# No keywords yet. Press **List** to add the first one."));
+  if (keywords.length === 0) blocks2.push(text("-# No keywords yet."));
   for (const word of keywords) {
     blocks2.push({
       kind: "section",
@@ -20335,6 +20316,23 @@ function vanityBlocks(settings, ctx) {
     });
   }
   return blocks2;
+}
+function roleSelectModal(customId, title, input2) {
+  return {
+    custom_id: customId,
+    title,
+    components: [
+      { type: 1, components: [
+        {
+          type: 6,
+          custom_id: input2.customId,
+          ...input2.placeholder !== void 0 ? { placeholder: input2.placeholder } : {},
+          max_values: 1,
+          ...input2.required !== void 0 ? { required: input2.required } : {}
+        }
+      ] }
+    ]
+  };
 }
 
 // src/pages/station.page.ts
@@ -20404,10 +20402,11 @@ var bardComponents = [
       const gameId = payload(invocation.params, 1);
       const game = GAMES.find((g) => g.id === gameId);
       if (gameId === void 0 || game === void 0) return { notice: "That game is not one BARD detects." };
-      return blocks([
-        ...gamingBlocks(await readSettings(invocation.guildId ?? ""), { invokerId: invoker }),
-        gameRolePicker(gameId, game.label, { invokerId: invoker })
-      ]);
+      return roleSelectModal(`bard:gamerole:${invoker}:${gameId}`, `Role for ${game.label}`, {
+        customId: "role",
+        placeholder: `Choose the role ${game.label} grants`,
+        required: true
+      });
     }
   },
   {
@@ -20740,7 +20739,7 @@ var bardEvents = [
 // src/manifest.generated.ts
 var manifest = {
   "name": "bard",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "Mirror a member's roles to their live presence, voice, games and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",
