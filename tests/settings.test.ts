@@ -53,9 +53,10 @@ describe('parsing a config row', () => {
 
 describe('toggling', () => {
   test('flips one axis and leaves its siblings alone', () => {
+    // assigning a role enables the axis, so one toggle turns it OFF
     const before = setAxisRole(EMPTY_SETTINGS, 'inVc', 'r1');
     const after = toggleAxis(before, 'inVc', false);
-    expect(after.axes['inVc']).toEqual({ enabled: true, roleId: 'r1' });
+    expect(after.axes['inVc']).toEqual({ enabled: false, roleId: 'r1' });
   });
   test('a bot axis toggles in its own bucket, never the member one', () => {
     const after = toggleAxis(EMPTY_SETTINGS, 'inVc', true);
@@ -75,11 +76,13 @@ describe('roles', () => {
   });
   test('clearing a role keeps the axis but drops the role', () => {
     const withRole = setAxisRole(EMPTY_SETTINGS, 'watching', 'r9');
-    expect(setAxisRole(withRole, 'watching', undefined).axes['watching']).toEqual({ enabled: false });
+    const cleared = setAxisRole(withRole, 'watching', undefined);
+    expect(cleared.axes['watching']?.roleId).toBeUndefined();
+    expect(cleared.axes['watching']?.enabled).toBe(true);
   });
   test('a game role is stored under the game, not under the axes', () => {
     const s = setGameRole(EMPTY_SETTINGS, 'minecraft', 'r5');
-    expect(s.games['minecraft']).toEqual({ enabled: false, roleId: 'r5' });
+    expect(s.games['minecraft']).toEqual({ enabled: true, roleId: 'r5' });
     expect(s.axes['minecraft']).toBeUndefined();
   });
 });

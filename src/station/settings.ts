@@ -71,15 +71,28 @@ export function toggleAxis(settings: BardSettings, id: string, bots: boolean): B
     : { ...settings, axes: { ...settings.axes, [id]: next } };
 }
 
+/**
+ * Assigning a role ENABLES the axis.
+ *
+ * An axis needs both a role and `enabled: true` to do anything, and `/station`'s options only ever set the
+ * role. So a guild could configure every field, watch the panel say "In voice · @invoc", join a channel, and
+ * get nothing — because the switch beside it was still off and nothing said so.
+ *
+ * Configuring a role is a statement of intent; the toggle is how you suspend it. The panel still shows the
+ * state and the toggle still turns it off.
+ */
 export function setAxisRole(settings: BardSettings, id: string, roleId: string | undefined): BardSettings {
   const current = settings.axes[id] ?? { enabled: false };
-  const next: AxisSetting = roleId === undefined ? { enabled: current.enabled } : { enabled: current.enabled, roleId };
+  const next: AxisSetting =
+    roleId === undefined ? { enabled: current.enabled } : { enabled: true, roleId };
   return { ...settings, axes: { ...settings.axes, [id]: next } };
 }
 
+/** Assigning a game's role enables it, for the same reason as an axis. */
 export function setGameRole(settings: BardSettings, gameId: string, roleId: string | undefined): BardSettings {
   const current = settings.games[gameId] ?? { enabled: false };
-  const next: AxisSetting = roleId === undefined ? { enabled: current.enabled } : { enabled: current.enabled, roleId };
+  const next: AxisSetting =
+    roleId === undefined ? { enabled: current.enabled } : { enabled: true, roleId };
   return { ...settings, games: { ...settings.games, [gameId]: next } };
 }
 

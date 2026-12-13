@@ -59,7 +59,8 @@ export const stationCommand = defineCommand({
       if (picked === null) continue;
       if (field.bots) {
         const axis = next.botAxes[field.axis] ?? { enabled: false };
-        next = { ...next, botAxes: { ...next.botAxes, [field.axis]: { enabled: axis.enabled, roleId: picked.id } } };
+        // assigning a role enables the axis, exactly as the member axes do
+        next = { ...next, botAxes: { ...next.botAxes, [field.axis]: { enabled: true, roleId: picked.id } } };
       } else {
         next = setAxisRole(next, field.axis, picked.id);
       }

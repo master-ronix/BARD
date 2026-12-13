@@ -20076,12 +20076,12 @@ function toggleAxis(settings, id, bots) {
 }
 function setAxisRole(settings, id, roleId) {
   const current = settings.axes[id] ?? { enabled: false };
-  const next = roleId === void 0 ? { enabled: current.enabled } : { enabled: current.enabled, roleId };
+  const next = roleId === void 0 ? { enabled: current.enabled } : { enabled: true, roleId };
   return { ...settings, axes: { ...settings.axes, [id]: next } };
 }
 function setGameRole(settings, gameId, roleId) {
   const current = settings.games[gameId] ?? { enabled: false };
-  const next = roleId === void 0 ? { enabled: current.enabled } : { enabled: current.enabled, roleId };
+  const next = roleId === void 0 ? { enabled: current.enabled } : { enabled: true, roleId };
   return { ...settings, games: { ...settings.games, [gameId]: next } };
 }
 var MAX_KEYWORD_LENGTH = 40;
@@ -20174,7 +20174,7 @@ var stationCommand = defineCommand({
       if (picked === null) continue;
       if (field.bots) {
         const axis = next.botAxes[field.axis] ?? { enabled: false };
-        next = { ...next, botAxes: { ...next.botAxes, [field.axis]: { enabled: axis.enabled, roleId: picked.id } } };
+        next = { ...next, botAxes: { ...next.botAxes, [field.axis]: { enabled: true, roleId: picked.id } } };
       } else {
         next = setAxisRole(next, field.axis, picked.id);
       }
@@ -20746,7 +20746,7 @@ var bardEvents = [
 // src/manifest.generated.ts
 var manifest = {
   "name": "bard",
-  "version": "3.4.0",
+  "version": "3.4.1",
   "description": "Mirror a member's roles to their live presence, voice, games and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",

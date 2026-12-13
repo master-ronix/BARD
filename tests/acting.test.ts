@@ -11,19 +11,21 @@ const state = (over: Record<string, unknown> = {}) => ({
 
 describe('settings become a mapping', () => {
   test('a role only applies when the axis is BOTH enabled and mapped', () => {
-    const mapped = setAxisRole(base(), 'playing', 'r1');           // mapped, not enabled
-    expect(toRoleMapping(mapped).gamingRoleId).toBeNull();
-    const on = toggleAxis(mapped, 'playing', false);                // now enabled too
+    // configured but switched off by hand — the only way to be mapped and inert now that assigning enables
+    const off = { ...base(), axes: { playing: { enabled: false, roleId: 'r1' } } };
+    expect(toRoleMapping(off).gamingRoleId).toBeNull();
+    expect(desiredRolesFor(state({ playing: true }), off).size).toBe(0);
+
+    const on = setAxisRole(base(), 'playing', 'r1');               // assigning enables it
     expect(desiredRolesFor(state({ playing: true }), on).has('r1')).toBe(true);
-    expect(desiredRolesFor(state({ playing: true }), mapped).size).toBe(0);
   });
 });
 
 describe('what a member should hold', () => {
   test('each axis contributes independently', () => {
     let s = base();
-    s = toggleAxis(setAxisRole(s, 'inVc', 'v1'), 'inVc', false);
-    s = toggleAxis(setAxisRole(s, 'streaming', 's1'), 'streaming', false);
+    s = setAxisRole(s, 'inVc', 'v1');
+    s = setAxisRole(s, 'streaming', 's1');
     expect([...desiredRolesFor(state({ inVoice: true, streaming: true }), s)].sort()).toEqual(['s1', 'v1']);
   });
 
@@ -95,7 +97,7 @@ describe('applying a delta', () => {
 
   test('adds what is missing', async () => {
     let s = base();
-    s = toggleAxis(setAxisRole(s, 'playing', 'r1'), 'playing', false);
+    s = setAxisRole(s, 'playing', 'r1');
     const { member, calls } = fakeMember([]);
     await reconcileMember(member, s);
     expect(calls.add).toEqual([['r1']]);
@@ -103,7 +105,7 @@ describe('applying a delta', () => {
 
   test('never removes a role it does not manage', async () => {
     let s = base();
-    s = toggleAxis(setAxisRole(s, 'playing', 'r1'), 'playing', false);
+    s = setAxisRole(s, 'playing', 'r1');
     const { member, calls } = fakeMember(['manual-role']);
     await reconcileMember(member, s);
     expect(calls.remove).toEqual([]);
@@ -112,7 +114,7 @@ describe('applying a delta', () => {
 
   test('removes a managed role the member should no longer hold', async () => {
     let s = base();
-    s = toggleAxis(setAxisRole(s, 'playing', 'r1'), 'playing', false);
+    s = setAxisRole(s, 'playing', 'r1');
     const { member, calls } = fakeMember(['r1']);
     member.presence = { activities: [] };            // no longer playing
     await reconcileMember(member, s);
@@ -124,5 +126,37 @@ describe('applying a delta', () => {
     await reconcileMember(member, EMPTY_SETTINGS);
     expect(calls.add).toEqual([]);
     expect(calls.remove).toEqual([]);
+  });
+});
+
+describe('configuring a role is enough — the axis switches on', () => {
+  /**
+   * The bug the owner hit: `/station in-voice:@role` wrote the role but left `enabled: false`, so the axis did
+   * nothing, the panel showed the role as if configured, and joining voice assigned nothing.
+   */
+  test('setAxisRole enables the axis', () => {
+    const s = setAxisRole(EMPTY_SETTINGS, 'inVc', 'r1');
+    expect(s.axes['inVc']).toEqual({ enabled: true, roleId: 'r1' });
+  });
+
+  test('setGameRole enables the game', () => {
+    const s = setGameRole(EMPTY_SETTINGS, 'minecraft', 'mc1');
+    expect(s.games['minecraft']).toEqual({ enabled: true, roleId: 'mc1' });
+  });
+
+  test('a role set from /station is actually granted when the member is in voice', () => {
+    const s = setAxisRole(EMPTY_SETTINGS, 'inVc', 'r1');
+    expect(desiredRolesFor(state({ inVoice: true }), s).has('r1')).toBe(true);
+  });
+
+  test('clearing the role keeps the axis but stops granting it', () => {
+    const cleared = setAxisRole(setAxisRole(EMPTY_SETTINGS, 'inVc', 'r1'), 'inVc', undefined);
+    expect(desiredRolesFor(state({ inVoice: true }), cleared).has('r1')).toBe(false);
+  });
+
+  test('the toggle can still switch a configured axis off', () => {
+    const off = toggleAxis(setAxisRole(EMPTY_SETTINGS, 'inVc', 'r1'), 'inVc', false);
+    expect(off.axes['inVc']?.enabled).toBe(false);
+    expect(desiredRolesFor(state({ inVoice: true }), off).size).toBe(0);
   });
 });
