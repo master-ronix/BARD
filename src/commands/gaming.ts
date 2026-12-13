@@ -5,7 +5,7 @@ export const gamingCommand = defineCommand({
   description: 'Give each detected game its own role',
   pages: ['gaming'],
   guildOnly: true,
-  ephemeral: true,
+  ephemeral: false,
   permissions: { rbac: 'ADMIN' },
   execute: async (_interaction, context) => ({ page: 'gaming', data: context.data }),
 });

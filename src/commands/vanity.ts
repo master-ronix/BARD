@@ -5,7 +5,7 @@ export const vanityCommand = defineCommand({
   description: 'Maintain the keywords BARD looks for in a custom status',
   pages: ['vanity'],
   guildOnly: true,
-  ephemeral: true,
+  ephemeral: false,
   permissions: { rbac: 'ADMIN' },
   execute: async (_interaction, context) => ({ page: 'vanity', data: context.data }),
 });

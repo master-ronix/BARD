@@ -75,7 +75,7 @@ const axisLine = (axis: Axis, setting: { enabled: boolean; roleId?: string } | u
 export function stationBlocks(settings: BardSettings, ctx: RenderCtx): RenderBlock[] {
   // ONE title. The frame already names the module; a second "BARD", a description and a page heading
   // beneath it is three ways of saying the same thing.
-  const blocks: RenderBlock[] = [text('**BARD · Station**')];
+  const blocks: RenderBlock[] = [text('**Station**')];
   for (const axis of AXES.filter((a) => a.kind !== 'game' && a.kind !== 'vanity')) {
     const setting = settings.axes[axis.id];
     blocks.push({
@@ -100,7 +100,7 @@ export function stationBlocks(settings: BardSettings, ctx: RenderCtx): RenderBlo
 }
 
 export function gamingBlocks(settings: BardSettings, ctx: RenderCtx): RenderBlock[] {
-  const blocks: RenderBlock[] = [text('**BARD · Gaming**')];
+  const blocks: RenderBlock[] = [text('**Gaming**')];
   for (const game of GAMES) {
     const setting = settings.games[game.id];
     blocks.push({
@@ -133,7 +133,7 @@ export function gameRolePicker(gameId: string, label: string, ctx: RenderCtx): R
 export function vanityBlocks(settings: BardSettings, ctx: RenderCtx): RenderBlock[] {
   const keywords = settings.vanity.keywords;
   const blocks: RenderBlock[] = [
-    text('**BARD · Vanity**'),
+    text('**Vanity**'),
     text(`:bard_vanity: ${roleOf(settings.vanity.roleId)} granted on a matching status`),
     {
       kind: 'section',

@@ -20153,7 +20153,7 @@ var stationCommand = defineCommand({
    * assigned, and a confirmation that announces a guild's role configuration to the channel is not a
    * confirmation, it is a disclosure. The panel is private for the same reason.
    */
-  ephemeral: true,
+  ephemeral: false,
   permissions: { rbac: "ADMIN" },
   options: FIELDS.map((f) => ({
     name: f.option,
@@ -20202,7 +20202,7 @@ var gamingCommand = defineCommand({
   description: "Give each detected game its own role",
   pages: ["gaming"],
   guildOnly: true,
-  ephemeral: true,
+  ephemeral: false,
   permissions: { rbac: "ADMIN" },
   execute: async (_interaction, context) => ({ page: "gaming", data: context.data })
 });
@@ -20213,7 +20213,7 @@ var vanityCommand = defineCommand({
   description: "Maintain the keywords BARD looks for in a custom status",
   pages: ["vanity"],
   guildOnly: true,
-  ephemeral: true,
+  ephemeral: false,
   permissions: { rbac: "ADMIN" },
   execute: async (_interaction, context) => ({ page: "vanity", data: context.data })
 });
@@ -20251,7 +20251,7 @@ var toggle = (ctx, axis, on, bots) => ({
 });
 var axisLine = (axis, setting) => `:${axis.emojiName}: **${axis.label}** \xB7 ${roleOf(setting?.roleId)}`;
 function stationBlocks(settings, ctx) {
-  const blocks2 = [text("**BARD \xB7 Station**")];
+  const blocks2 = [text("**Station**")];
   for (const axis of AXES.filter((a) => a.kind !== "game" && a.kind !== "vanity")) {
     const setting = settings.axes[axis.id];
     blocks2.push({
@@ -20275,7 +20275,7 @@ function stationBlocks(settings, ctx) {
   return blocks2;
 }
 function gamingBlocks(settings, ctx) {
-  const blocks2 = [text("**BARD \xB7 Gaming**")];
+  const blocks2 = [text("**Gaming**")];
   for (const game of GAMES) {
     const setting = settings.games[game.id];
     blocks2.push({
@@ -20297,7 +20297,7 @@ function gamingBlocks(settings, ctx) {
 function vanityBlocks(settings, ctx) {
   const keywords = settings.vanity.keywords;
   const blocks2 = [
-    text("**BARD \xB7 Vanity**"),
+    text("**Vanity**"),
     text(`:bard_vanity: ${roleOf(settings.vanity.roleId)} granted on a matching status`),
     {
       kind: "section",
@@ -20746,7 +20746,7 @@ var bardEvents = [
 // src/manifest.generated.ts
 var manifest = {
   "name": "bard",
-  "version": "3.2.0",
+  "version": "3.3.0",
   "description": "Mirror a member's roles to their live presence, voice, games and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",
@@ -20782,19 +20782,19 @@ var manifest = {
       "name": "station",
       "description": "Configure status roles and open the station panel",
       "guildOnly": true,
-      "ephemeral": true
+      "ephemeral": false
     },
     {
       "name": "gaming",
       "description": "Give each detected game its own role",
       "guildOnly": true,
-      "ephemeral": true
+      "ephemeral": false
     },
     {
       "name": "vanity",
       "description": "Maintain the keywords BARD looks for in a custom status",
       "guildOnly": true,
-      "ephemeral": true
+      "ephemeral": false
     }
   ],
   "events": [

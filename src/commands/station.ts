@@ -29,7 +29,7 @@ export const stationCommand = defineCommand({
    * assigned, and a confirmation that announces a guild's role configuration to the channel is not a
    * confirmation, it is a disclosure. The panel is private for the same reason.
    */
-  ephemeral: true,
+  ephemeral: false,
   permissions: { rbac: 'ADMIN' },
   options: FIELDS.map((f) => ({
     name: f.option,
