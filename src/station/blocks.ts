@@ -108,7 +108,10 @@ export function gamingBlocks(settings: BardSettings, ctx: RenderCtx): RenderBloc
       content: `:${game.emojiName}: **${game.label}** · ${roleOf(setting?.roleId)}`,
       accessory: {
         customId: `bard:game:${ctx.invokerId}:${game.id}`,
-        label: '',
+        // A LABEL AS WELL AS THE ICON. An icon-only control renders as an empty rectangle whenever the
+        // emoji does not resolve, and a blank button is worse than a word. The icon still leads when the
+        // platform has it.
+        label: setting?.roleId === undefined ? 'Role' : 'Change',
         style: setting?.roleId === undefined ? 2 : 3,
         emojiName: game.emojiName,
       },

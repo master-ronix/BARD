@@ -20283,7 +20283,10 @@ function gamingBlocks(settings, ctx) {
       content: `:${game.emojiName}: **${game.label}** \xB7 ${roleOf(setting?.roleId)}`,
       accessory: {
         customId: `bard:game:${ctx.invokerId}:${game.id}`,
-        label: "",
+        // A LABEL AS WELL AS THE ICON. An icon-only control renders as an empty rectangle whenever the
+        // emoji does not resolve, and a blank button is worse than a word. The icon still leads when the
+        // platform has it.
+        label: setting?.roleId === void 0 ? "Role" : "Change",
         style: setting?.roleId === void 0 ? 2 : 3,
         emojiName: game.emojiName
       }
@@ -20743,7 +20746,7 @@ var bardEvents = [
 // src/manifest.generated.ts
 var manifest = {
   "name": "bard",
-  "version": "3.1.1",
+  "version": "3.2.0",
   "description": "Mirror a member's roles to their live presence, voice, games and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",
@@ -20764,7 +20767,8 @@ var manifest = {
       "bard_gaming": "assets/emoji/bard_gaming.png",
       "bard_vanity": "assets/emoji/bard_vanity.png",
       "bard_minecraft": "assets/emoji/bard_minecraft.png"
-    }
+    },
+    "banner": "assets/banner.png"
   },
   "marketplaceCategory": "community",
   "intents": [
