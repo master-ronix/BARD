@@ -20132,6 +20132,7 @@ function requireSurface() {
 }
 
 // src/commands/station.ts
+var EPHEMERAL2 = 1 << 6;
 var FIELDS = [
   { option: "in-voice", label: "In voice", axis: "inVc", bots: false },
   { option: "playing", label: "Playing", axis: "playing", bots: false },
@@ -20183,16 +20184,15 @@ var stationCommand = defineCommand({
       return { page: "station", data: context.data };
     }
     await surface2.write(guildId, next);
-    return {
-      page: "station",
-      data: {
-        lines: [
-          `**BARD \xB7 ${applied.length} role${applied.length === 1 ? "" : "s"} updated**`,
-          ...applied.map((row) => `**${row.label}** \xB7 <@&${row.roleId}>`),
-          "-# Open `/station` with no options to see the panel."
-        ]
-      }
-    };
+    const confirmation = [
+      `**${applied.length} role${applied.length === 1 ? "" : "s"} updated**`,
+      ...applied.map((row) => `**${row.label}** \xB7 <@&${row.roleId}>`)
+    ].join("\n");
+    try {
+      await interaction.followUp?.({ content: confirmation, flags: EPHEMERAL2 });
+    } catch {
+    }
+    return { page: "station", data: context.data };
   }
 });
 
@@ -20746,7 +20746,7 @@ var bardEvents = [
 // src/manifest.generated.ts
 var manifest = {
   "name": "bard",
-  "version": "3.3.0",
+  "version": "3.4.0",
   "description": "Mirror a member's roles to their live presence, voice, games and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",

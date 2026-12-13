@@ -4,7 +4,16 @@ import { requireSurface } from '../station/writer.js';
 
 interface RoleInteraction {
   readonly options: { getRole(name: string): { readonly id: string } | null };
+  /**
+   * One private follow-up. The command's first reply is a PUBLIC page — the panel — and a public defer cannot
+   * be made private afterwards. The confirmation is therefore a follow-up, which is the only route to a
+   * message the channel cannot see.
+   */
+  followUp?(payload: { content: string; flags: number }): Promise<unknown>;
 }
+
+/** Discord's EPHEMERAL message flag. */
+const EPHEMERAL = 1 << 6;
 
 /** Every optional field, and the axis it configures. */
 const FIELDS = [
@@ -62,17 +71,22 @@ export const stationCommand = defineCommand({
       return { page: 'station', data: context.data };
     }
 
-    // SOMETHING FILLED — assign, then answer with the confirmation, never the panel.
+    // SOMETHING FILLED — assign, confirm privately, then show the panel.
+    //
+    // THE CONFIRMATION IS A FOLLOW-UP, NOT THE REPLY. The reply is the panel, and it is public, so it wears
+    // the standard grammar. The confirmation is private, so it wears the NOTICE grammar: no accent, no band,
+    // no footer, no blocks — one compact message the channel cannot see.
     await surface.write(guildId, next as unknown as Record<string, unknown>);
-    return {
-      page: 'station',
-      data: {
-        lines: [
-          `**BARD · ${applied.length} role${applied.length === 1 ? '' : 's'} updated**`,
-          ...applied.map((row) => `**${row.label}** · <@&${row.roleId}>`),
-          '-# Open `/station` with no options to see the panel.',
-        ],
-      },
-    };
+    const confirmation = [
+      `**${applied.length} role${applied.length === 1 ? '' : 's'} updated**`,
+      ...applied.map((row) => `**${row.label}** · <@&${row.roleId}>`),
+    ].join('\n');
+    try {
+      await interaction.followUp?.({ content: confirmation, flags: EPHEMERAL });
+    } catch {
+      // A deployment that refuses the follow-up must not lose the change: the panel below already shows the
+      // new state, so the confirmation is a courtesy rather than the record.
+    }
+    return { page: 'station', data: context.data };
   },
 });
