@@ -63,11 +63,25 @@ const roleOf = (id: string | undefined): string => (id === undefined ? 'no role'
  * twice. The button shows a check when the axis is on and a bar when it is off, on green and red
  * respectively — one glance, no reading.
  */
-const toggle = (ctx: RenderCtx, axis: Axis, on: boolean, bots: boolean): PageActionButton => ({
+const toggle = (
+  ctx: RenderCtx,
+  axis: Axis,
+  on: boolean,
+  bots: boolean,
+  hasRole: boolean,
+): PageActionButton => ({
   customId: `bard:toggle:${ctx.invokerId}:${axis.id}${bots ? ':bots' : ''}`,
   label: '',
   style: on ? 3 : 4,
   emojiName: on ? 'bard_toggle_on' : 'bard_toggle_off',
+  /**
+   * DISABLED WHEN THERE IS NOTHING TO SWITCH.
+   *
+   * Pressing a row that reads "no role" changed the stored flag but not what the panel shows — the display
+   * depends on a role existing — so the button appeared stuck. A control that cannot change anything is
+   * disabled and grey, which says so without a word.
+   */
+  ...(hasRole ? {} : { disabled: true }),
 });
 
 /**
@@ -98,7 +112,7 @@ export function stationBlocks(settings: BardSettings, ctx: RenderCtx): RenderBlo
     blocks.push({
       kind: 'section',
       content: axisLine(axis, setting),
-      accessory: toggle(ctx, axis, isLive(setting), false),
+      accessory: toggle(ctx, axis, isLive(setting), false, setting?.roleId !== undefined),
     });
   }
   // NO HEADING FOR THE BOT AXIS. The panel lists exactly the fields `/station` offers, in the same order,
@@ -109,7 +123,7 @@ export function stationBlocks(settings: BardSettings, ctx: RenderCtx): RenderBlo
       blocks.push({
         kind: 'section',
         content: axisLine(axis, setting),
-        accessory: toggle(ctx, axis, isLive(setting), true),
+        accessory: toggle(ctx, axis, isLive(setting), true, setting?.roleId !== undefined),
       });
     }
   }
@@ -211,18 +225,38 @@ export function stationConfirmationBlocks(
 export function roleSelectModal(
   customId: string,
   title: string,
-  input: { readonly customId: string; readonly placeholder?: string; readonly required?: boolean },
+  input: {
+    readonly customId: string;
+    readonly label: string;
+    readonly description?: string;
+    readonly placeholder?: string;
+    readonly required?: boolean;
+  },
 ): Record<string, unknown> {
+  /**
+   * A LABEL (type 18), NOT AN ACTION ROW.
+   *
+   * Discord has accepted selects in modals since September 2025, but only inside a Label. Wrapped in an action
+   * row the whole modal is refused — 50035, "That control's form carries an input Discord will not accept" —
+   * which is the error the panel showed, and why this was replaced with an inline select. It was the wrapper,
+   * not the select.
+   */
   return {
     custom_id: customId,
     title,
     components: [
-      { type: 1, components: [
-        { type: 6, custom_id: input.customId,
+      {
+        type: 18,
+        label: input.label,
+        ...(input.description !== undefined ? { description: input.description } : {}),
+        component: {
+          type: 6,
+          custom_id: input.customId,
           ...(input.placeholder !== undefined ? { placeholder: input.placeholder } : {}),
           max_values: 1,
-          ...(input.required !== undefined ? { required: input.required } : {}) },
-      ] },
+          ...(input.required !== undefined ? { required: input.required } : {}),
+        },
+      },
     ],
   };
 }

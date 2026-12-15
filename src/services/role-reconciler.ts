@@ -50,11 +50,21 @@ export function statusAdvertisesServer(customStatus: string, keywords: readonly 
   const status = customStatus.trim().toLowerCase();
   if (status.length === 0) return false;
   // Word-boundary match, so "nova" does not fire on "innovative" and "boys" does not fire on "boysenberry".
-  const words = new Set(status.split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 0));
+  /**
+   * A KEYWORD MAY BE A PHRASE.
+   *
+   * This split the status into single words and tested set membership, so `bangwing in` — a two-word keyword —
+   * could never match: the set held `bangwing` and `in` separately and never the phrase. The owner configured
+   * exactly that keyword, put the text on their profile, and got no role.
+   *
+   * Matching is now against the whole normalised status with spaces around the keyword, which keeps the
+   * word-boundary guarantee ("nova" still does not fire on "innovative") and admits phrases.
+   */
+  const normalised = status.replace(/\s+/g, ' ');
   return keywords.some((raw) => {
-    const keyword = raw.trim().toLowerCase();
+    const keyword = raw.trim().toLowerCase().replace(/\s+/g, ' ');
     if (keyword.length < 3) return false; // a two-letter keyword matches half the language
-    return words.has(keyword);
+    return ` ${normalised} `.includes(` ${keyword} `);
   });
 }
 

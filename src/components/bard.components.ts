@@ -1,6 +1,6 @@
 import { textInputModal } from '@quixotic_mnemonics/swastik';
 import { gameFor, GAMES } from '../station/axes.js';
-import { gameRolePicker, gamingBlocks, stationBlocks, vanityBlocks } from '../station/blocks.js';
+import { gameRolePicker, gamingBlocks, stationBlocks, vanityBlocks, roleSelectModal } from '../station/blocks.js';
 import {
   addKeyword,
   parseSettings,
@@ -78,12 +78,15 @@ export const bardComponents: readonly BardComponentHandler[] = [
       const gameId = payload(invocation.params, 1);
       const game = GAMES.find((g) => g.id === gameId);
       if (gameId === undefined || game === undefined) return { notice: 'That game is not one BARD detects.' };
-      // AN INLINE SELECT. A modal cannot carry an entity select — Discord rejects the form outright, which is
-      // the "input Discord will not accept" the panel reported. The picker opens in the message instead.
-      return blocks([
-        ...gamingBlocks(await readSettings(invocation.guildId ?? ''), { invokerId: invoker }),
-        gameRolePicker(gameId, game.label, { invokerId: invoker }),
-      ]);
+      // THE MODAL. The select belongs inside a Label; in an action row Discord refused the whole form, which
+      // is what made this look like modals cannot hold selects at all.
+      return roleSelectModal(`bard:gamerole:${invoker}:${gameId}`, `Role for ${game.label}`, {
+        customId: 'role',
+        label: `${game.label} role`,
+        description: 'Granted while a member is playing this game.',
+        placeholder: 'Choose a role',
+        required: true,
+      });
     },
   },
   {

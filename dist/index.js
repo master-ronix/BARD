@@ -20136,11 +20136,19 @@ function gameFor(activityName) {
 // src/station/blocks.ts
 var text = (content) => ({ kind: "text", content });
 var roleOf = (id) => id === void 0 ? "no role" : `<@&${id}>`;
-var toggle = (ctx, axis, on, bots) => ({
+var toggle = (ctx, axis, on, bots, hasRole) => ({
   customId: `bard:toggle:${ctx.invokerId}:${axis.id}${bots ? ":bots" : ""}`,
   label: "",
   style: on ? 3 : 4,
-  emojiName: on ? "bard_toggle_on" : "bard_toggle_off"
+  emojiName: on ? "bard_toggle_on" : "bard_toggle_off",
+  /**
+   * DISABLED WHEN THERE IS NOTHING TO SWITCH.
+   *
+   * Pressing a row that reads "no role" changed the stored flag but not what the panel shows — the display
+   * depends on a role existing — so the button appeared stuck. A control that cannot change anything is
+   * disabled and grey, which says so without a word.
+   */
+  ...hasRole ? {} : { disabled: true }
 });
 var axisLine = (axis, setting) => `:${axis.emojiName}: **${axis.label}** \xB7 ${roleOf(setting?.roleId)}`;
 var isLive = (setting) => setting?.enabled === true && setting?.roleId !== void 0;
@@ -20151,7 +20159,7 @@ function stationBlocks(settings, ctx) {
     blocks2.push({
       kind: "section",
       content: axisLine(axis, setting),
-      accessory: toggle(ctx, axis, isLive(setting), false)
+      accessory: toggle(ctx, axis, isLive(setting), false, setting?.roleId !== void 0)
     });
   }
   {
@@ -20160,7 +20168,7 @@ function stationBlocks(settings, ctx) {
       blocks2.push({
         kind: "section",
         content: axisLine(axis, setting),
-        accessory: toggle(ctx, axis, isLive(setting), true)
+        accessory: toggle(ctx, axis, isLive(setting), true, setting?.roleId !== void 0)
       });
     }
   }
@@ -20185,15 +20193,6 @@ function gamingBlocks(settings, ctx) {
     });
   }
   return blocks2;
-}
-function gameRolePicker(gameId, label, ctx) {
-  return {
-    kind: "entitySelect",
-    selectType: "role",
-    customId: `bard:gamerole:${ctx.invokerId}:${gameId}`,
-    placeholder: `Role for ${label}`,
-    maxValues: 1
-  };
 }
 function vanityBlocks(settings, ctx) {
   const keywords = settings.vanity.keywords;
@@ -20220,6 +20219,26 @@ function vanityBlocks(settings, ctx) {
     });
   }
   return blocks2;
+}
+function roleSelectModal(customId, title, input2) {
+  return {
+    custom_id: customId,
+    title,
+    components: [
+      {
+        type: 18,
+        label: input2.label,
+        ...input2.description !== void 0 ? { description: input2.description } : {},
+        component: {
+          type: 6,
+          custom_id: input2.customId,
+          ...input2.placeholder !== void 0 ? { placeholder: input2.placeholder } : {},
+          max_values: 1,
+          ...input2.required !== void 0 ? { required: input2.required } : {}
+        }
+      }
+    ]
+  };
 }
 
 // src/station/writer.ts
@@ -20362,11 +20381,11 @@ var vanityPage = definePage({
 function statusAdvertisesServer(customStatus, keywords) {
   const status = customStatus.trim().toLowerCase();
   if (status.length === 0) return false;
-  const words = new Set(status.split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 0));
+  const normalised = status.replace(/\s+/g, " ");
   return keywords.some((raw) => {
-    const keyword = raw.trim().toLowerCase();
+    const keyword = raw.trim().toLowerCase().replace(/\s+/g, " ");
     if (keyword.length < 3) return false;
-    return words.has(keyword);
+    return ` ${normalised} `.includes(` ${keyword} `);
   });
 }
 function desiredRoleIds(facts, mapping) {
@@ -20527,10 +20546,13 @@ var bardComponents = [
       const gameId = payload(invocation.params, 1);
       const game = GAMES.find((g) => g.id === gameId);
       if (gameId === void 0 || game === void 0) return { notice: "That game is not one BARD detects." };
-      return blocks([
-        ...gamingBlocks(await readSettings(invocation.guildId ?? ""), { invokerId: invoker }),
-        gameRolePicker(gameId, game.label, { invokerId: invoker })
-      ]);
+      return roleSelectModal(`bard:gamerole:${invoker}:${gameId}`, `Role for ${game.label}`, {
+        customId: "role",
+        label: `${game.label} role`,
+        description: "Granted while a member is playing this game.",
+        placeholder: "Choose a role",
+        required: true
+      });
     }
   },
   {
@@ -20771,7 +20793,7 @@ var bardEvents = [
 // src/manifest.generated.ts
 var manifest = {
   "name": "bard",
-  "version": "4.4.0",
+  "version": "4.5.0",
   "description": "Mirror a member's roles to their live presence, voice, games and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",

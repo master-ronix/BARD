@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { GAMES, gameFor, AXES, BOT_AXES } from '../src/station/axes.js';
+import { statusAdvertisesServer } from '../src/services/role-reconciler.js';
 import {
   EMPTY_SETTINGS,
   MAX_KEYWORDS,
@@ -125,5 +126,26 @@ describe('vanity keywords', () => {
       if (r.ok) s = r.settings;
     }
     expect(removeKeyword(s, 'b').vanity.keywords).toEqual(['a', 'c']);
+  });
+});
+
+describe('vanity keywords may be phrases', () => {
+
+  test('a two-word keyword matches the same two words in a status', () => {
+    expect(statusAdvertisesServer('Bangwing IN', ['bangwing in'])).toBe(true);
+  });
+
+  test('it still needs the whole phrase, in order', () => {
+    expect(statusAdvertisesServer('bangwing', ['bangwing in'])).toBe(false);
+    expect(statusAdvertisesServer('in bangwing', ['bangwing in'])).toBe(false);
+  });
+
+  test('word boundaries still hold', () => {
+    expect(statusAdvertisesServer('innovative', ['nova'])).toBe(false);
+    expect(statusAdvertisesServer('repping Nova tonight', ['nova'])).toBe(true);
+  });
+
+  test('case and extra spacing do not matter', () => {
+    expect(statusAdvertisesServer('  BANGWING    in  ', ['Bangwing In'])).toBe(true);
   });
 });
