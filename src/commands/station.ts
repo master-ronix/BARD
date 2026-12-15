@@ -80,12 +80,14 @@ export const stationCommand = defineCommand({
       `**${applied.length} role${applied.length === 1 ? '' : 's'} updated**`,
       ...applied.map((row) => `**${row.label}** · <@&${row.roleId}>`),
     ].join('\n');
-    try {
-      await interaction.followUp?.({ content: confirmation, flags: EPHEMERAL });
-    } catch {
-      // A deployment that refuses the follow-up must not lose the change: the panel below already shows the
-      // new state, so the confirmation is a courtesy rather than the record.
-    }
-    return { page: 'station', data: context.data };
+    // DECLARED, NOT SENT. Discord fixes a message's ephemeral state at the first response, and the first
+    // follow-up after a defer is treated as an edit of that response — so a follow-up sent from here had its
+    // flag ignored and was swallowed into the public panel. The host sends this AFTER the panel is rendered,
+    // which makes it a genuine second message and lets the ephemeral flag apply.
+    return {
+      page: 'station',
+      data: context.data,
+      followUp: { content: confirmation, ephemeral: true },
+    };
   },
 });

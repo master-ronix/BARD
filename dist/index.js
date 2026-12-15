@@ -20186,11 +20186,11 @@ var stationCommand = defineCommand({
       `**${applied.length} role${applied.length === 1 ? "" : "s"} updated**`,
       ...applied.map((row) => `**${row.label}** \xB7 <@&${row.roleId}>`)
     ].join("\n");
-    try {
-      await interaction.followUp?.({ content: confirmation, flags: EPHEMERAL2 });
-    } catch {
-    }
-    return { page: "station", data: context.data };
+    return {
+      page: "station",
+      data: context.data,
+      followUp: { content: confirmation, ephemeral: true }
+    };
   }
 });
 
@@ -20755,7 +20755,7 @@ var bardEvents = [
 // src/manifest.generated.ts
 var manifest = {
   "name": "bard",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "description": "Mirror a member's roles to their live presence, voice, games and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",

@@ -37,44 +37,39 @@ describe('a command passes the page data through, unchanged', () => {
   });
 });
 
-describe('/station with options confirms privately and still shows the panel', () => {
-  test('the confirmation is a follow-up with the ephemeral flag, and the reply is the panel', async () => {
-    const followUps: { content: string; flags: number }[] = [];
+describe('/station with options declares a private follow-up and still shows the panel', () => {
+  /**
+   * Discord fixes a message's ephemeral state at the first response, and the first follow-up after a defer is
+   * treated as an edit of it. So the module DECLARES the follow-up and the host sends it after the render —
+   * which is what makes it a genuine private message.
+   */
+  test('the reply is the panel and the follow-up is declared, private, and lists the roles', async () => {
     const withRoles = {
       options: {
         getRole: (name: string) =>
           name === 'in-voice' ? { id: 'r-voice' } : name === 'playing' ? { id: 'r-play' } : null,
-      },
-      followUp: async (payload: { content: string; flags: number }) => {
-        followUps.push(payload);
       },
     } as never;
 
     const out = (await stationCommand.execute(withRoles, context)) as unknown as {
       page?: string;
       data?: Record<string, unknown>;
+      followUp?: { content?: string; ephemeral?: boolean };
     };
 
-    // THE REPLY IS THE PANEL — a public page, so it wears the standard grammar.
+    // THE REPLY IS THE PANEL — a public page, standard grammar.
     expect(out.page).toBe('station');
     expect(out.data?.['blocks']).toEqual(pageData.blocks);
 
-    // THE CONFIRMATION IS PRIVATE — a follow-up, never the reply.
-    expect(followUps).toHaveLength(1);
-    expect(followUps[0]?.flags).toBe(1 << 6);
-    expect(followUps[0]?.content).toContain('2 roles updated');
-    expect(followUps[0]?.content).toContain('<@&r-voice>');
-    expect(followUps[0]?.content).toContain('<@&r-play>');
+    // THE CONFIRMATION IS DECLARED, PRIVATE, AND NAMES EVERY ROLE.
+    expect(out.followUp?.ephemeral).toBe(true);
+    expect(out.followUp?.content).toContain('2 roles updated');
+    expect(out.followUp?.content).toContain('<@&r-voice>');
+    expect(out.followUp?.content).toContain('<@&r-play>');
   });
 
-  test('a deployment that refuses the follow-up still applies the change', async () => {
-    const withRoles = {
-      options: { getRole: (name: string) => (name === 'in-voice' ? { id: 'r1' } : null) },
-      followUp: async () => {
-        throw new Error('follow-up refused');
-      },
-    } as never;
-    const out = (await stationCommand.execute(withRoles, context)) as unknown as { page?: string };
-    expect(out.page).toBe('station');
+  test('with no options there is no follow-up at all', async () => {
+    const out = (await stationCommand.execute(interaction, context)) as unknown as { followUp?: unknown };
+    expect(out.followUp).toBeUndefined();
   });
 });
