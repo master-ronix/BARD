@@ -76,3 +76,34 @@ describe('an event only decides the axes it can see', () => {
     expect(calls.remove).toEqual([]);
   });
 });
+
+describe('a refused role edit is reported, not swallowed', () => {
+  test('a Forbidden failure names the hierarchy', async () => {
+    const { describeRoleFailure } = await import('../src/services/role-applier.js');
+    const message = describeRoleFailure(
+      Object.assign(new Error('Missing Permissions'), { code: 50013 }),
+      'add',
+      ['r1'],
+    );
+    expect(message).toContain("BARD's highest role is not above it");
+    expect(message).toContain('r1');
+  });
+
+  test('the outcome carries the reason when the edit is refused', async () => {
+    const { reconcileMember } = await import('../src/services/role-applier.js');
+    const { setAxisRole, EMPTY_SETTINGS } = await import('../src/station/settings.js');
+    const member = {
+      id: 'u1', user: { bot: false }, guild: { id: 'g1' },
+      roles: {
+        cache: new Map(),
+        add: async () => { throw new Error('Missing Permissions'); },
+        remove: async () => undefined,
+      },
+      presence: { activities: [{ type: 0, name: 'Minecraft' }] },
+    } as never;
+    const settings = setAxisRole(EMPTY_SETTINGS, 'playing', 'r1');
+    const outcome = await reconcileMember(member, settings);
+    expect(outcome.failed).toBe(true);
+    expect(outcome.error).toContain('highest role');
+  });
+});

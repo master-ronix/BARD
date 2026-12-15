@@ -20675,23 +20675,34 @@ async function reconcileMember(member, settings, scope = FULL_SCOPE) {
     return { added: [], removed: [], failed: false };
   }
   let failed = false;
+  let error62;
   if (delta.remove.length > 0) {
     await budget.take();
     try {
       await member.roles.remove(delta.remove);
-    } catch {
+    } catch (err) {
       failed = true;
+      error62 = describeRoleFailure(err, "remove", delta.remove);
     }
   }
   if (delta.add.length > 0) {
     await budget.take();
     try {
       await member.roles.add(delta.add);
-    } catch {
+    } catch (err) {
       failed = true;
+      error62 = describeRoleFailure(err, "add", delta.add);
     }
   }
-  return { added: delta.add, removed: delta.remove, failed };
+  return { added: delta.add, removed: delta.remove, failed, ...error62 !== void 0 ? { error: error62 } : {} };
+}
+function describeRoleFailure(err, action, ids) {
+  const message = err instanceof Error ? err.message : String(err);
+  const forbidden = message.toLowerCase().includes("missing permissions") || message.toLowerCase().includes("forbidden") || typeof err === "object" && err !== null && err.code === 50013;
+  if (forbidden) {
+    return `cannot ${action} ${ids.join(", ")} \u2014 BARD's highest role is not above it. Move BARD's role higher in the role list, or choose a role below it.`;
+  }
+  return `cannot ${action} ${ids.join(", ")} \u2014 ${message}`;
 }
 
 // src/events/bard.events.ts
@@ -20707,7 +20718,10 @@ async function reconcile(member, scope) {
     return;
   }
   if (managedRolesFor(settings, scope).size === 0) return;
-  await reconcileMember(member, settings, scope);
+  const outcome = await reconcileMember(member, settings, scope);
+  if (outcome.failed && outcome.error !== void 0) {
+    throw new Error(outcome.error);
+  }
 }
 var memberOf = (...candidates) => {
   for (const candidate of candidates) {
@@ -20757,7 +20771,7 @@ var bardEvents = [
 // src/manifest.generated.ts
 var manifest = {
   "name": "bard",
-  "version": "4.3.0",
+  "version": "4.4.0",
   "description": "Mirror a member's roles to their live presence, voice, games and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",

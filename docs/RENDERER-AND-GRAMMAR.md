@@ -176,18 +176,44 @@ the name in the text.
 
 ---
 
-## 9. Known gaps
+## 9. Parity with the original BARD
+
+The original is 619 lines of `discord.py` with one hardcoded guild and eight role ids. Compared function by
+function:
+
+| Original | Here | Verdict |
+|---|---|---|
+| `safe_add_role` / `safe_remove_role` | `reconcileMember` | Equivalent, and scoped |
+| `discord.Forbidden` handled by name | `describeRoleFailure` | **Restored** — a refused edit now names the hierarchy and is raised so the host logs it |
+| `get_guild_role` (id → role) | role ids in config | Equivalent |
+| `is_human_member` | `LiveState.isBot` | Equivalent |
+| `status_matches_server` — substring both ways | vanity keywords, whole-word | **Better** — the original matched `server_name in status or status in server_name`, so "Nova" matched "innovative" |
+| `cleanup_roles_on_startup` | **none** | **Missing, and not implementable from a module** — it needs to enumerate guild members, which a module has no capability to do. The original could because it held a client. |
+| `update_activity_roles` | `desiredRolesFor` | Equivalent |
+| `update_voice_channel_role` | `desiredRolesFor` | Equivalent, plus per-bot handling |
+| `update_status_role` | vanity block | Equivalent |
+| `on_presence_update` | `presenceUpdate` handler | **Better** — the original recomputed everything from a presence that carries no voice state |
+| `on_voice_state_update` | `voiceStateUpdate` handler | **Better** — same reason, in reverse |
+| `on_member_join` / `on_member_update` | `guildMemberAdd` / `guildMemberUpdate` | Equivalent |
+| `on_error` | host `module-event-error` | Equivalent — a thrown handler is logged with its reason |
+| asyncio queue for rate limiting | `RoleBudget` token bucket | Equivalent |
+| hardcoded guild + role ids | per-guild config, admin commands | **Better** |
+
+Two original behaviours are deliberately absent: the unconditional startup sweep (above), and the hardcoded
+single guild.
+
+## 10. Known gaps
 
 | Gap | State |
 |---|---|
-| Role hierarchy check | **missing** — the original BARD had it. A role above the bot fails silently at edit time. |
+| Startup sweep | **not implementable from a module** — no member enumeration capability |
 | Select inside a modal | Discord rejects the form ("input Discord will not accept"). Avoided, not solved. |
 | Grammar as a general renderer principle | implemented for follow-ups; not encoded as a rule the renderer enforces. |
 | Live verification | the acting path is proven by test, not by observation on a server. |
 
 ---
 
-## 10. What to check when something is wrong
+## 11. What to check when something is wrong
 
 | Symptom | Line to look for |
 |---|---|

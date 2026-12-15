@@ -21,7 +21,13 @@ async function reconcile(member: MemberLike | null | undefined, scope: AxisScope
     return; // an unreadable config is not a reason to touch a member's roles
   }
   if (managedRolesFor(settings, scope).size === 0) return;
-  await reconcileMember(member, settings, scope);
+  const outcome = await reconcileMember(member, settings, scope);
+  // A refused role edit is an ERROR, not a quiet no-op. Thrown here so the host records it as
+  // `module-event-error` with the reason — the original handled `Forbidden` by name, and this is the
+  // equivalent: the member's role could not be granted and the log says why.
+  if (outcome.failed && outcome.error !== undefined) {
+    throw new Error(outcome.error);
+  }
 }
 
 export interface ModuleEventHandler {

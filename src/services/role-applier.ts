@@ -64,6 +64,15 @@ export interface ApplyOutcome {
   readonly added: readonly string[];
   readonly removed: readonly string[];
   readonly failed: boolean;
+  /**
+   * WHY it failed, in words.
+   *
+   * The original BARD handled `discord.Forbidden` explicitly — the case where the role sits above the bot's own
+   * highest role and Discord refuses the edit. This one swallowed every failure into `failed: true` and said
+   * nothing, so a role that could never be granted looked exactly like a role that had been. The member saw
+   * nothing change and no log named the cause.
+   */
+  readonly error?: string;
 }
 
 /**
@@ -88,21 +97,46 @@ export async function reconcileMember(
   }
 
   let failed = false;
+  let error: string | undefined;
   if (delta.remove.length > 0) {
     await budget.take();
     try {
       await member.roles.remove(delta.remove);
-    } catch {
+    } catch (err) {
       failed = true;
+      error = describeRoleFailure(err, 'remove', delta.remove);
     }
   }
   if (delta.add.length > 0) {
     await budget.take();
     try {
       await member.roles.add(delta.add);
-    } catch {
+    } catch (err) {
       failed = true;
+      error = describeRoleFailure(err, 'add', delta.add);
     }
   }
-  return { added: delta.add, removed: delta.remove, failed };
+  return { added: delta.add, removed: delta.remove, failed, ...(error !== undefined ? { error } : {}) };
+}
+
+/**
+ * A failed role edit, in words a member could act on.
+ *
+ * `Forbidden` is the one the original handled by name: Discord refuses to assign a role that sits at or above
+ * the bot's own highest role. That is a configuration mistake, not a transient fault, and it must be said —
+ * otherwise the panel says a role is configured and the member never receives it.
+ */
+export function describeRoleFailure(err: unknown, action: 'add' | 'remove', ids: readonly string[]): string {
+  const message = err instanceof Error ? err.message : String(err);
+  const forbidden =
+    message.toLowerCase().includes('missing permissions') ||
+    message.toLowerCase().includes('forbidden') ||
+    (typeof err === 'object' && err !== null && (err as { code?: unknown }).code === 50013);
+  if (forbidden) {
+    return (
+      `cannot ${action} ${ids.join(', ')} — BARD's highest role is not above it. ` +
+      'Move BARD\'s role higher in the role list, or choose a role below it.'
+    );
+  }
+  return `cannot ${action} ${ids.join(', ')} — ${message}`;
 }
