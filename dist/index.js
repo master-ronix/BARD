@@ -20139,10 +20139,8 @@ var FIELDS = [
   { option: "streaming", label: "Streaming", axis: "streaming", bots: false },
   { option: "watching", label: "Watching", axis: "watching", bots: false },
   { option: "listening", label: "Listening", axis: "listening", bots: false },
-  { option: "vibing", label: "Vibing", axis: "vibing", bots: false },
-  { option: "chilling", label: "Chilling", axis: "chilling", bots: false },
   { option: "vanity", label: "Vanity", axis: "vanity", bots: false },
-  { option: "in-voice-bots", label: "In voice (bots)", axis: "inVc", bots: true }
+  { option: "bot-in-call", label: "Bot in call", axis: "inVc", bots: true }
 ];
 var stationCommand = defineCommand({
   name: "station",
@@ -20220,15 +20218,15 @@ var vanityCommand = defineCommand({
 
 // src/station/axes.ts
 var AXES = [
-  { id: "inVc", label: "In voice", emojiName: "bard_voice", kind: "voice", forBots: true },
-  { id: "playing", label: "Playing", emojiName: "bard_playing", kind: "activity", forBots: true },
+  { id: "inVc", label: "In voice", emojiName: "bard_voice", kind: "voice", forBots: false },
+  { id: "playing", label: "Playing", emojiName: "bard_playing", kind: "activity", forBots: false },
   { id: "streaming", label: "Streaming", emojiName: "bard_streaming", kind: "activity", forBots: false },
   { id: "watching", label: "Watching", emojiName: "bard_watching", kind: "activity", forBots: false },
   { id: "listening", label: "Listening", emojiName: "bard_listening", kind: "activity", forBots: false },
-  { id: "gaming", label: "Gaming", emojiName: "bard_gaming", kind: "game", forBots: false },
-  { id: "vibing", label: "Vibing", emojiName: "bard_vibing", kind: "status", forBots: false },
-  { id: "chilling", label: "Chilling", emojiName: "bard_chilling", kind: "status", forBots: false },
   { id: "vanity", label: "Vanity", emojiName: "bard_vanity", kind: "vanity", forBots: false }
+];
+var BOT_AXES = [
+  { id: "inVc", label: "Bot in call", emojiName: "bard_voice", kind: "voice", forBots: true }
 ];
 var ROLE_AXES = AXES.filter((a) => a.kind !== "game");
 var GAMES = [
@@ -20247,12 +20245,12 @@ var toggle = (ctx, axis, on, bots) => ({
   customId: `bard:toggle:${ctx.invokerId}:${axis.id}${bots ? ":bots" : ""}`,
   label: "",
   style: on ? 3 : 4,
-  emojiName: axis.emojiName
+  emojiName: on ? "bard_toggle_on" : "bard_toggle_off"
 });
 var axisLine = (axis, setting) => `:${axis.emojiName}: **${axis.label}** \xB7 ${roleOf(setting?.roleId)}`;
 function stationBlocks(settings, ctx) {
   const blocks2 = [text("**Station**")];
-  for (const axis of AXES.filter((a) => a.kind !== "game" && a.kind !== "vanity")) {
+  for (const axis of AXES.filter((a) => a.kind !== "vanity")) {
     const setting = settings.axes[axis.id];
     blocks2.push({
       kind: "section",
@@ -20260,10 +20258,9 @@ function stationBlocks(settings, ctx) {
       accessory: toggle(ctx, axis, setting?.enabled === true, false)
     });
   }
-  const botAxes = AXES.filter((a) => a.forBots);
-  if (botAxes.length > 0) {
-    blocks2.push(text("**Bots** \u2014 the same axes, for bot accounts"));
-    for (const axis of botAxes) {
+  if (BOT_AXES.length > 0) {
+    blocks2.push(text("**Bots**"));
+    for (const axis of BOT_AXES) {
       const setting = settings.botAxes[axis.id];
       blocks2.push({
         kind: "section",
@@ -20294,6 +20291,15 @@ function gamingBlocks(settings, ctx) {
   }
   return blocks2;
 }
+function gameRolePicker(gameId, label, ctx) {
+  return {
+    kind: "entitySelect",
+    selectType: "role",
+    customId: `bard:gamerole:${ctx.invokerId}:${gameId}`,
+    placeholder: `Role for ${label}`,
+    maxValues: 1
+  };
+}
 function vanityBlocks(settings, ctx) {
   const keywords = settings.vanity.keywords;
   const blocks2 = [
@@ -20319,23 +20325,6 @@ function vanityBlocks(settings, ctx) {
     });
   }
   return blocks2;
-}
-function roleSelectModal(customId, title, input2) {
-  return {
-    custom_id: customId,
-    title,
-    components: [
-      { type: 1, components: [
-        {
-          type: 6,
-          custom_id: input2.customId,
-          ...input2.placeholder !== void 0 ? { placeholder: input2.placeholder } : {},
-          max_values: 1,
-          ...input2.required !== void 0 ? { required: input2.required } : {}
-        }
-      ] }
-    ]
-  };
 }
 
 // src/pages/station.page.ts
@@ -20405,11 +20394,10 @@ var bardComponents = [
       const gameId = payload(invocation.params, 1);
       const game = GAMES.find((g) => g.id === gameId);
       if (gameId === void 0 || game === void 0) return { notice: "That game is not one BARD detects." };
-      return roleSelectModal(`bard:gamerole:${invoker}:${gameId}`, `Role for ${game.label}`, {
-        customId: "role",
-        placeholder: `Choose the role ${game.label} grants`,
-        required: true
-      });
+      return blocks([
+        ...gamingBlocks(await readSettings(invocation.guildId ?? ""), { invokerId: invoker }),
+        gameRolePicker(gameId, game.label, { invokerId: invoker })
+      ]);
     }
   },
   {
@@ -20546,7 +20534,9 @@ function toRoleMapping(settings) {
     listeningRoleId: roleOf2(settings, "listening"),
     humanVoiceRoleId: roleOf2(settings, "inVc"),
     botVoiceRoleId: botRoleOf(settings, "inVc"),
-    statusMatchRoleId: roleOf2(settings, "vibing") ?? roleOf2(settings, "chilling"),
+    // A custom-status match is the VANITY role, handled below by keyword. There is no separate axis
+    // for 'vibing' or 'chilling': they were two names for one behaviour and doubled the panel.
+    statusMatchRoleId: null,
     statusKeywords: settings.vanity.keywords,
     manageBots: settings.botAxes["inVc"]?.enabled === true
   };
@@ -20578,14 +20568,33 @@ function desiredRolesFor(state, settings) {
   }
   return desired;
 }
-function managedRolesFor(settings) {
+var FULL_SCOPE = /* @__PURE__ */ new Set(["*"]);
+var PRESENCE_SCOPE = /* @__PURE__ */ new Set([
+  "playing",
+  "streaming",
+  "watching",
+  "listening",
+  "vibing",
+  "chilling",
+  "vanity",
+  "games"
+]);
+var VOICE_SCOPE = /* @__PURE__ */ new Set(["inVc", "botInVc"]);
+var inScope = (scope, id) => scope.has("*") || scope.has(id);
+function managedRolesFor(settings, scope = FULL_SCOPE) {
   const managed = /* @__PURE__ */ new Set();
-  for (const bucket of [settings.axes, settings.botAxes, settings.games]) {
-    for (const setting of Object.values(bucket)) {
-      if (setting.roleId !== void 0) managed.add(setting.roleId);
+  for (const [id, setting] of Object.entries(settings.axes)) {
+    if (setting.roleId !== void 0 && inScope(scope, id)) managed.add(setting.roleId);
+  }
+  for (const [id, setting] of Object.entries(settings.botAxes)) {
+    if (setting.roleId !== void 0 && inScope(scope, `bot${id.charAt(0).toUpperCase()}${id.slice(1)}`)) {
+      managed.add(setting.roleId);
     }
   }
-  if (settings.vanity.roleId !== void 0) managed.add(settings.vanity.roleId);
+  for (const setting of Object.values(settings.games)) {
+    if (setting.roleId !== void 0 && inScope(scope, "games")) managed.add(setting.roleId);
+  }
+  if (settings.vanity.roleId !== void 0 && inScope(scope, "vanity")) managed.add(settings.vanity.roleId);
   return managed;
 }
 
@@ -20656,10 +20665,10 @@ function readLiveState(member) {
     ...playing !== void 0 ? { activityName: playing.name } : {}
   };
 }
-async function reconcileMember(member, settings) {
+async function reconcileMember(member, settings, scope = FULL_SCOPE) {
   const desired = desiredRolesFor(readLiveState(member), settings);
   const current = [...member.roles.cache.values()].map((r) => ({ id: r.id }));
-  const delta = diffRoles(desired, current, managedRolesFor(settings));
+  const delta = diffRoles(desired, current, managedRolesFor(settings, scope));
   if (delta.add.length === 0 && delta.remove.length === 0) {
     return { added: [], removed: [], failed: false };
   }
@@ -20684,7 +20693,7 @@ async function reconcileMember(member, settings) {
 }
 
 // src/events/bard.events.ts
-async function reconcile(member) {
+async function reconcile(member, scope) {
   if (member === null || member === void 0) return;
   const surface2 = configSurface();
   if (surface2 === void 0) return;
@@ -20695,8 +20704,8 @@ async function reconcile(member) {
   } catch {
     return;
   }
-  if (managedRolesFor(settings).size === 0) return;
-  await reconcileMember(member, settings);
+  if (managedRolesFor(settings, scope).size === 0) return;
+  await reconcileMember(member, settings, scope);
 }
 var memberOf = (...candidates) => {
   for (const candidate of candidates) {
@@ -20716,21 +20725,21 @@ var bardEvents = [
     event: "presenceUpdate",
     sheddable: true,
     handle: async (...args) => {
-      await reconcile(memberOf(args[1], args[0]));
+      await reconcile(memberOf(args[1], args[0]), PRESENCE_SCOPE);
     }
   },
   {
     event: "voiceStateUpdate",
     sheddable: true,
     handle: async (...args) => {
-      await reconcile(memberOf(args[1], args[0]));
+      await reconcile(memberOf(args[1], args[0]), VOICE_SCOPE);
     }
   },
   {
     event: "guildMemberUpdate",
     sheddable: true,
     handle: async (...args) => {
-      await reconcile(memberOf(args[1], args[0]));
+      await reconcile(memberOf(args[1], args[0]), FULL_SCOPE);
     }
   },
   {
@@ -20738,7 +20747,7 @@ var bardEvents = [
     // join leaves them with no roles at all.
     event: "guildMemberAdd",
     handle: async (...args) => {
-      await reconcile(memberOf(args[0], args[1]));
+      await reconcile(memberOf(args[0], args[1]), FULL_SCOPE);
     }
   }
 ];
@@ -20746,7 +20755,7 @@ var bardEvents = [
 // src/manifest.generated.ts
 var manifest = {
   "name": "bard",
-  "version": "3.4.1",
+  "version": "4.0.0",
   "description": "Mirror a member's roles to their live presence, voice, games and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",
@@ -20766,7 +20775,9 @@ var manifest = {
       "bard_chilling": "assets/emoji/bard_chilling.png",
       "bard_gaming": "assets/emoji/bard_gaming.png",
       "bard_vanity": "assets/emoji/bard_vanity.png",
-      "bard_minecraft": "assets/emoji/bard_minecraft.png"
+      "bard_minecraft": "assets/emoji/bard_minecraft.png",
+      "bard_toggle_on": "assets/emoji/bard_toggle_on.png",
+      "bard_toggle_off": "assets/emoji/bard_toggle_off.png"
     },
     "banner": "assets/banner.png"
   },

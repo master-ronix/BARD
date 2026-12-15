@@ -7,7 +7,7 @@
  */
 import { RoleBudget, SYSTEM_CLOCK } from './role-budget.js';
 import { diffRoles } from './role-reconciler.js';
-import { desiredRolesFor, managedRolesFor, type LiveState } from '../station/reconcile.js';
+import { FULL_SCOPE, desiredRolesFor, managedRolesFor, type AxisScope, type LiveState } from '../station/reconcile.js';
 import type { BardSettings } from '../station/settings.js';
 
 /** Discord's activity types, as the gateway sends them. */
@@ -73,10 +73,15 @@ export interface ApplyOutcome {
  *   1. only roles in the MANAGED set are ever removed, so a role granted by hand is never touched;
  *   2. nothing is edited when the delta is empty, so an idle guild makes no API calls at all.
  */
-export async function reconcileMember(member: MemberLike, settings: BardSettings): Promise<ApplyOutcome> {
+export async function reconcileMember(
+  member: MemberLike,
+  settings: BardSettings,
+  scope: AxisScope = FULL_SCOPE,
+): Promise<ApplyOutcome> {
   const desired = desiredRolesFor(readLiveState(member), settings);
   const current = [...member.roles.cache.values()].map((r) => ({ id: r.id }));
-  const delta = diffRoles(desired, current, managedRolesFor(settings));
+  // The scope is the safety rail: an event may only remove a role whose fact it actually carried.
+  const delta = diffRoles(desired, current, managedRolesFor(settings, scope));
 
   if (delta.add.length === 0 && delta.remove.length === 0) {
     return { added: [], removed: [], failed: false };

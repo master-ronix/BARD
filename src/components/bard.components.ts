@@ -1,6 +1,6 @@
 import { textInputModal } from '@quixotic_mnemonics/swastik';
 import { gameFor, GAMES } from '../station/axes.js';
-import { gamingBlocks, roleSelectModal, stationBlocks, vanityBlocks } from '../station/blocks.js';
+import { gameRolePicker, gamingBlocks, stationBlocks, vanityBlocks } from '../station/blocks.js';
 import {
   addKeyword,
   parseSettings,
@@ -73,13 +73,12 @@ export const bardComponents: readonly BardComponentHandler[] = [
       const gameId = payload(invocation.params, 1);
       const game = GAMES.find((g) => g.id === gameId);
       if (gameId === undefined || game === undefined) return { notice: 'That game is not one BARD detects.' };
-      // A POPUP WITH A DROPDOWN, not a select sitting in the panel — the flow the brief asked for. The modal
-      // carries the invoker so its submit is attributable to the person who opened it.
-      return roleSelectModal(`bard:gamerole:${invoker}:${gameId}`, `Role for ${game.label}`, {
-        customId: 'role',
-        placeholder: `Choose the role ${game.label} grants`,
-        required: true,
-      });
+      // AN INLINE SELECT. A modal cannot carry an entity select — Discord rejects the form outright, which is
+      // the "input Discord will not accept" the panel reported. The picker opens in the message instead.
+      return blocks([
+        ...gamingBlocks(await readSettings(invocation.guildId ?? ''), { invokerId: invoker }),
+        gameRolePicker(gameId, game.label, { invokerId: invoker }),
+      ]);
     },
   },
   {

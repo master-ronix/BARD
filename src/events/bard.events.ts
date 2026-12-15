@@ -5,11 +5,11 @@
  * decisions are pure functions, so a handler that looks wrong is a wiring bug rather than a logic bug.
  */
 import { parseSettings } from '../station/settings.js';
-import { managedRolesFor } from '../station/reconcile.js';
+import { FULL_SCOPE, PRESENCE_SCOPE, VOICE_SCOPE, managedRolesFor, type AxisScope } from '../station/reconcile.js';
 import { reconcileMember, type MemberLike } from '../services/role-applier.js';
 import { configSurface } from '../station/writer.js';
 
-async function reconcile(member: MemberLike | null | undefined): Promise<void> {
+async function reconcile(member: MemberLike | null | undefined, scope: AxisScope): Promise<void> {
   if (member === null || member === undefined) return;
   const surface = configSurface();
   if (surface === undefined) return;
@@ -20,8 +20,8 @@ async function reconcile(member: MemberLike | null | undefined): Promise<void> {
   } catch {
     return; // an unreadable config is not a reason to touch a member's roles
   }
-  if (managedRolesFor(settings).size === 0) return;
-  await reconcileMember(member, settings);
+  if (managedRolesFor(settings, scope).size === 0) return;
+  await reconcileMember(member, settings, scope);
 }
 
 export interface ModuleEventHandler {
@@ -63,21 +63,24 @@ export const bardEvents: readonly ModuleEventHandler[] = [
     event: 'presenceUpdate',
     sheddable: true,
     handle: async (...args) => {
-      await reconcile(memberOf(args[1], args[0]));
+      // A presence carries activities and a custom status. It carries NO voice state, so it may not
+      // decide the voice role — doing that stripped the voice role from every member on every change.
+      await reconcile(memberOf(args[1], args[0]), PRESENCE_SCOPE);
     },
   },
   {
     event: 'voiceStateUpdate',
     sheddable: true,
     handle: async (...args) => {
-      await reconcile(memberOf(args[1], args[0]));
+      // A voice state carries no activities, so it may not decide an activity role.
+      await reconcile(memberOf(args[1], args[0]), VOICE_SCOPE);
     },
   },
   {
     event: 'guildMemberUpdate',
     sheddable: true,
     handle: async (...args) => {
-      await reconcile(memberOf(args[1], args[0]));
+      await reconcile(memberOf(args[1], args[0]), FULL_SCOPE);
     },
   },
   {
@@ -85,7 +88,7 @@ export const bardEvents: readonly ModuleEventHandler[] = [
     // join leaves them with no roles at all.
     event: 'guildMemberAdd',
     handle: async (...args) => {
-      await reconcile(memberOf(args[0], args[1]));
+      await reconcile(memberOf(args[0], args[1]), FULL_SCOPE);
     },
   },
 ];

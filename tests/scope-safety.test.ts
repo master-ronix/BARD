@@ -1,0 +1,78 @@
+import { describe, expect, test } from 'vitest';
+import { PRESENCE_SCOPE, VOICE_SCOPE, FULL_SCOPE, managedRolesFor } from '../src/station/reconcile.js';
+import { reconcileMember, type MemberLike } from '../src/services/role-applier.js';
+import { EMPTY_SETTINGS, setAxisRole, type BardSettings } from '../src/station/settings.js';
+
+/**
+ * THE INCIDENT.
+ *
+ * `presenceUpdate` carries no voice state and `voiceStateUpdate` carries no activities. Reconciling every
+ * axis on every event computed `inVoice: false` from a presence update — and REMOVED the voice role from
+ * every member on every status change. 80+ members lost roles.
+ *
+ * An event may only decide the axes whose facts it carries.
+ */
+const settings = (): BardSettings => {
+  let s = setAxisRole(EMPTY_SETTINGS, 'inVc', 'role-voice');
+  s = setAxisRole(s, 'playing', 'role-playing');
+  s = setAxisRole(s, 'listening', 'role-listening');
+  return s;
+};
+
+const member = (held: string[], presenceActivities: unknown[], voiceChannelId: string | null): MemberLike => ({
+  id: 'u1',
+  user: { bot: false },
+  guild: { id: 'g1' },
+  roles: {
+    cache: new Map(held.map((id) => [id, { id }])),
+    add: async () => undefined,
+    remove: async () => undefined,
+  },
+  presence: { activities: presenceActivities as never },
+  voice: { channelId: voiceChannelId },
+});
+
+const record = (held: string[], presenceActivities: unknown[], voiceChannelId: string | null) => {
+  const calls = { add: [] as string[][], remove: [] as string[][] };
+  const m = member(held, presenceActivities, voiceChannelId);
+  m.roles.add = async (ids) => { calls.add.push([...ids]); };
+  m.roles.remove = async (ids) => { calls.remove.push([...ids]); };
+  return { m, calls };
+};
+
+describe('an event only decides the axes it can see', () => {
+  test('a presence update NEVER removes the voice role', async () => {
+    // in voice (role held) and now playing — the presence carries no voice state
+    const { m, calls } = record(['role-voice'], [{ type: 0, name: 'Minecraft' }], null);
+    await reconcileMember(m, settings(), PRESENCE_SCOPE);
+    expect(calls.remove).toEqual([]);
+    expect(calls.add).toEqual([['role-playing']]);
+  });
+
+  test('a voice update NEVER removes an activity role', async () => {
+    // playing (role held) and now in voice — the voice state carries no activities
+    const { m, calls } = record(['role-playing'], [], 'c1');
+    await reconcileMember(m, settings(), VOICE_SCOPE);
+    expect(calls.remove).toEqual([]);
+    expect(calls.add).toEqual([['role-voice']]);
+  });
+
+  test('a full sync may still remove a managed role the member no longer earns', async () => {
+    const { m, calls } = record(['role-voice'], [], null);
+    await reconcileMember(m, settings(), FULL_SCOPE);
+    expect(calls.remove).toEqual([['role-voice']]);
+  });
+
+  test('the scoped managed set excludes roles outside the scope', () => {
+    const s = settings();
+    expect([...managedRolesFor(s, PRESENCE_SCOPE)].sort()).toEqual(['role-listening', 'role-playing']);
+    expect([...managedRolesFor(s, VOICE_SCOPE)]).toEqual(['role-voice']);
+    expect(managedRolesFor(s, FULL_SCOPE).size).toBe(3);
+  });
+
+  test('a role a human granted by hand is never touched, in any scope', async () => {
+    const { m, calls } = record(['manual-role'], [], null);
+    await reconcileMember(m, settings(), FULL_SCOPE);
+    expect(calls.remove).toEqual([]);
+  });
+});

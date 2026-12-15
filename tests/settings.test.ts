@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { GAMES, gameFor, AXES } from '../src/station/axes.js';
+import { GAMES, gameFor, AXES, BOT_AXES } from '../src/station/axes.js';
 import {
   EMPTY_SETTINGS,
   MAX_KEYWORDS,
@@ -16,8 +16,13 @@ describe('the axis catalogue', () => {
   test('every axis id is unique', () => {
     expect(new Set(AXES.map((a) => a.id)).size).toBe(AXES.length);
   });
-  test('only the voice axis is offered for bots, as the original codebase had it', () => {
-    expect(AXES.filter((a) => a.forBots).map((a) => a.id)).toEqual(['inVc', 'playing']);
+  test('a bot has exactly one axis — whether it is in a call', () => {
+    expect(BOT_AXES.map((a) => a.id)).toEqual(['inVc']);
+  });
+
+  test('the catalogue has no duplicated behaviour — one axis per distinct state', () => {
+    // 'vibing' and 'chilling' were two names for a custom-status match, which the vanity keywords cover.
+    expect(AXES.map((a) => a.id)).toEqual(['inVc', 'playing', 'streaming', 'watching', 'listening', 'vanity']);
   });
 });
 

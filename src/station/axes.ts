@@ -22,15 +22,23 @@ export interface Axis {
 }
 
 export const AXES: readonly Axis[] = [
-  { id: 'inVc', label: 'In voice', emojiName: 'bard_voice', kind: 'voice', forBots: true },
-  { id: 'playing', label: 'Playing', emojiName: 'bard_playing', kind: 'activity', forBots: true },
+  { id: 'inVc', label: 'In voice', emojiName: 'bard_voice', kind: 'voice', forBots: false },
+  { id: 'playing', label: 'Playing', emojiName: 'bard_playing', kind: 'activity', forBots: false },
   { id: 'streaming', label: 'Streaming', emojiName: 'bard_streaming', kind: 'activity', forBots: false },
   { id: 'watching', label: 'Watching', emojiName: 'bard_watching', kind: 'activity', forBots: false },
   { id: 'listening', label: 'Listening', emojiName: 'bard_listening', kind: 'activity', forBots: false },
-  { id: 'gaming', label: 'Gaming', emojiName: 'bard_gaming', kind: 'game', forBots: false },
-  { id: 'vibing', label: 'Vibing', emojiName: 'bard_vibing', kind: 'status', forBots: false },
-  { id: 'chilling', label: 'Chilling', emojiName: 'bard_chilling', kind: 'status', forBots: false },
   { id: 'vanity', label: 'Vanity', emojiName: 'bard_vanity', kind: 'vanity', forBots: false },
+] as const;
+
+/**
+ * THE BOT AXES.
+ *
+ * A bot has one state BARD cares about: whether it is in a call. The old catalogue mirrored the human axes
+ * for bots — voice and playing — which put a second "In voice" and a second "Playing" in the panel and two
+ * duplicated fields in `/station` for a distinction nobody has.
+ */
+export const BOT_AXES: readonly Axis[] = [
+  { id: 'inVc', label: 'Bot in call', emojiName: 'bard_voice', kind: 'voice', forBots: true },
 ] as const;
 
 export function axisById(id: string): Axis | undefined {

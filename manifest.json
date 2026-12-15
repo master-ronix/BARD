@@ -1,6 +1,6 @@
 {
   "name": "bard",
-  "version": "3.4.1",
+  "version": "4.0.0",
   "description": "Mirror a member's roles to their live presence, voice, games and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",
@@ -20,7 +20,9 @@
       "bard_chilling": "assets/emoji/bard_chilling.png",
       "bard_gaming": "assets/emoji/bard_gaming.png",
       "bard_vanity": "assets/emoji/bard_vanity.png",
-      "bard_minecraft": "assets/emoji/bard_minecraft.png"
+      "bard_minecraft": "assets/emoji/bard_minecraft.png",
+      "bard_toggle_on": "assets/emoji/bard_toggle_on.png",
+      "bard_toggle_off": "assets/emoji/bard_toggle_off.png"
     },
     "banner": "assets/banner.png"
   },

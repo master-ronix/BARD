@@ -5,7 +5,7 @@
  * reads `params[0]` as the invoker and refuses a control whose id does not match the person pressing it —
  * `component-invoker-mismatch`, which is why no button worked.
  */
-import { AXES, GAMES, type Axis } from './axes.js';
+import { AXES, BOT_AXES, GAMES, type Axis } from './axes.js';
 import { MAX_KEYWORDS, MAX_KEYWORD_LENGTH, type BardSettings } from './settings.js';
 
 export interface PageActionButton {
@@ -56,11 +56,18 @@ const roleOf = (id: string | undefined): string => (id === undefined ? 'no role'
  * Icon-only, with the STATE carried by colour: green when the axis is on, red when it is off. The label is
  * empty on purpose — a word beside a switch that already says on or off is noise.
  */
+/**
+ * The toggle carries the STATE, not the axis.
+ *
+ * The axis icon already prefixes the name in the text, so repeating it on the button said the same thing
+ * twice. The button shows a check when the axis is on and a bar when it is off, on green and red
+ * respectively — one glance, no reading.
+ */
 const toggle = (ctx: RenderCtx, axis: Axis, on: boolean, bots: boolean): PageActionButton => ({
   customId: `bard:toggle:${ctx.invokerId}:${axis.id}${bots ? ':bots' : ''}`,
   label: '',
   style: on ? 3 : 4,
-  emojiName: axis.emojiName,
+  emojiName: on ? 'bard_toggle_on' : 'bard_toggle_off',
 });
 
 /**
@@ -76,7 +83,7 @@ export function stationBlocks(settings: BardSettings, ctx: RenderCtx): RenderBlo
   // ONE title. The frame already names the module; a second "BARD", a description and a page heading
   // beneath it is three ways of saying the same thing.
   const blocks: RenderBlock[] = [text('**Station**')];
-  for (const axis of AXES.filter((a) => a.kind !== 'game' && a.kind !== 'vanity')) {
+  for (const axis of AXES.filter((a) => a.kind !== 'vanity')) {
     const setting = settings.axes[axis.id];
     blocks.push({
       kind: 'section',
@@ -84,10 +91,9 @@ export function stationBlocks(settings: BardSettings, ctx: RenderCtx): RenderBlo
       accessory: toggle(ctx, axis, setting?.enabled === true, false),
     });
   }
-  const botAxes = AXES.filter((a) => a.forBots);
-  if (botAxes.length > 0) {
-    blocks.push(text('**Bots** — the same axes, for bot accounts'));
-    for (const axis of botAxes) {
+  if (BOT_AXES.length > 0) {
+    blocks.push(text('**Bots**'));
+    for (const axis of BOT_AXES) {
       const setting = settings.botAxes[axis.id];
       blocks.push({
         kind: 'section',
@@ -183,7 +189,14 @@ export function stationConfirmationBlocks(
   return blocks;
 }
 
-/** A popup whose control is a ROLE dropdown (modal action row, role select = type 6). */
+/**
+ * The role picker for one game, as an INLINE select.
+ *
+ * A modal cannot carry an entity select: Discord rejects the whole form with "That control's form carries an
+ * input Discord will not accept", which is exactly what the panel showed. The select lives in the message.
+ */
+
+/** Kept for callers that still build a modal; not used by the gaming flow. */
 export function roleSelectModal(
   customId: string,
   title: string,

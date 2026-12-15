@@ -22,10 +22,8 @@ const FIELDS = [
   { option: 'streaming', label: 'Streaming', axis: 'streaming', bots: false },
   { option: 'watching', label: 'Watching', axis: 'watching', bots: false },
   { option: 'listening', label: 'Listening', axis: 'listening', bots: false },
-  { option: 'vibing', label: 'Vibing', axis: 'vibing', bots: false },
-  { option: 'chilling', label: 'Chilling', axis: 'chilling', bots: false },
   { option: 'vanity', label: 'Vanity', axis: 'vanity', bots: false },
-  { option: 'in-voice-bots', label: 'In voice (bots)', axis: 'inVc', bots: true },
+  { option: 'bot-in-call', label: 'Bot in call', axis: 'inVc', bots: true },
 ] as const;
 
 export const stationCommand = defineCommand({

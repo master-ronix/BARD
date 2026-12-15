@@ -42,7 +42,9 @@ export function toRoleMapping(settings: BardSettings): RoleMapping {
     listeningRoleId: roleOf(settings, 'listening'),
     humanVoiceRoleId: roleOf(settings, 'inVc'),
     botVoiceRoleId: botRoleOf(settings, 'inVc'),
-    statusMatchRoleId: roleOf(settings, 'vibing') ?? roleOf(settings, 'chilling'),
+    // A custom-status match is the VANITY role, handled below by keyword. There is no separate axis
+    // for 'vibing' or 'chilling': they were two names for one behaviour and doubled the panel.
+    statusMatchRoleId: null,
     statusKeywords: settings.vanity.keywords,
     manageBots: settings.botAxes['inVc']?.enabled === true,
   };
@@ -100,15 +102,54 @@ export function desiredRolesFor(state: LiveState, settings: BardSettings): Set<s
   return desired;
 }
 
-/** Every role BARD may ever touch in this guild — the only set it is allowed to REMOVE. */
-export function managedRolesFor(settings: BardSettings): Set<string> {
+/**
+ * THE AXES AN EVENT CAN SPEAK FOR.
+ *
+ * This is the fix for the incident that stripped 80+ members' roles.
+ *
+ * `presenceUpdate` carries a member with NO voice state, and `voiceStateUpdate` carries one with NO
+ * activities. Reconciling every axis on every event therefore computed `inVoice: false` from a presence
+ * update and `playing: false` from a voice update — and removed the roles whose facts the event simply did
+ * not carry. The member lost their voice role on every presence change and their activity role on every
+ * voice change.
+ *
+ * An event may only decide the axes whose facts it actually carries. Everything else is left exactly as it
+ * is: not added, not removed.
+ */
+export type AxisScope = ReadonlySet<string>;
+
+/** Everything — a full sync, for a join or an explicit refresh. */
+export const FULL_SCOPE: AxisScope = new Set(['*']);
+
+/** What a presence update can decide: activities, custom status, and the per-game roles. */
+export const PRESENCE_SCOPE: AxisScope = new Set([
+  'playing', 'streaming', 'watching', 'listening', 'vibing', 'chilling', 'vanity', 'games',
+]);
+
+/** What a voice update can decide: the voice axis, for members and for bots. */
+export const VOICE_SCOPE: AxisScope = new Set(['inVc', 'botInVc']);
+
+const inScope = (scope: AxisScope, id: string): boolean => scope.has('*') || scope.has(id);
+
+/**
+ * Every role BARD may touch — and only those, restricted to the axes this event can speak for.
+ *
+ * The scope is what stops an event from removing a role whose fact it did not carry.
+ */
+export function managedRolesFor(settings: BardSettings, scope: AxisScope = FULL_SCOPE): Set<string> {
   const managed = new Set<string>();
-  for (const bucket of [settings.axes, settings.botAxes, settings.games]) {
-    for (const setting of Object.values(bucket)) {
-      if (setting.roleId !== undefined) managed.add(setting.roleId);
+  for (const [id, setting] of Object.entries(settings.axes)) {
+    if (setting.roleId !== undefined && inScope(scope, id)) managed.add(setting.roleId);
+  }
+  for (const [id, setting] of Object.entries(settings.botAxes)) {
+    if (setting.roleId !== undefined && inScope(scope, `bot${id.charAt(0).toUpperCase()}${id.slice(1)}`)) {
+      managed.add(setting.roleId);
     }
   }
-  if (settings.vanity.roleId !== undefined) managed.add(settings.vanity.roleId);
+  for (const setting of Object.values(settings.games)) {
+    if (setting.roleId !== undefined && inScope(scope, 'games')) managed.add(setting.roleId);
+  }
+  if (settings.vanity.roleId !== undefined && inScope(scope, 'vanity')) managed.add(settings.vanity.roleId);
   return managed;
 }
 
