@@ -93,7 +93,7 @@ export function stationBlocks(settings: BardSettings, ctx: RenderCtx): RenderBlo
   // ONE title. The frame already names the module; a second "BARD", a description and a page heading
   // beneath it is three ways of saying the same thing.
   const blocks: RenderBlock[] = [text('**Station**')];
-  for (const axis of AXES.filter((a) => a.kind !== 'vanity')) {
+  for (const axis of AXES) {
     const setting = settings.axes[axis.id];
     blocks.push({
       kind: 'section',
@@ -101,8 +101,9 @@ export function stationBlocks(settings: BardSettings, ctx: RenderCtx): RenderBlo
       accessory: toggle(ctx, axis, isLive(setting), false),
     });
   }
-  if (BOT_AXES.length > 0) {
-    blocks.push(text('**Bots**'));
+  // NO HEADING FOR THE BOT AXIS. The panel lists exactly the fields `/station` offers, in the same order,
+  // with nothing between them — a section title for a single row was a second hierarchy for one item.
+  {
     for (const axis of BOT_AXES) {
       const setting = settings.botAxes[axis.id];
       blocks.push({

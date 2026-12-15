@@ -20146,7 +20146,7 @@ var axisLine = (axis, setting) => `:${axis.emojiName}: **${axis.label}** \xB7 ${
 var isLive = (setting) => setting?.enabled === true && setting?.roleId !== void 0;
 function stationBlocks(settings, ctx) {
   const blocks2 = [text("**Station**")];
-  for (const axis of AXES.filter((a) => a.kind !== "vanity")) {
+  for (const axis of AXES) {
     const setting = settings.axes[axis.id];
     blocks2.push({
       kind: "section",
@@ -20154,8 +20154,7 @@ function stationBlocks(settings, ctx) {
       accessory: toggle(ctx, axis, isLive(setting), false)
     });
   }
-  if (BOT_AXES.length > 0) {
-    blocks2.push(text("**Bots**"));
+  {
     for (const axis of BOT_AXES) {
       const setting = settings.botAxes[axis.id];
       blocks2.push({
@@ -20758,7 +20757,7 @@ var bardEvents = [
 // src/manifest.generated.ts
 var manifest = {
   "name": "bard",
-  "version": "4.2.2",
+  "version": "4.3.0",
   "description": "Mirror a member's roles to their live presence, voice, games and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",
