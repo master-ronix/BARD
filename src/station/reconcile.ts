@@ -129,6 +129,9 @@ export const PRESENCE_SCOPE: AxisScope = new Set([
 /** What a voice update can decide: the voice axis, for members and for bots. */
 export const VOICE_SCOPE: AxisScope = new Set(['inVc', 'botInVc']);
 
+export const axisIsLive = (setting: { enabled: boolean; roleId?: string } | undefined): boolean =>
+  setting?.enabled === true && setting?.roleId !== undefined;
+
 const inScope = (scope: AxisScope, id: string): boolean => scope.has('*') || scope.has(id);
 
 /**

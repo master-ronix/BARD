@@ -6,11 +6,12 @@ import {
   parseSettings,
   removeKeyword,
   setGameRole,
-  toggleAxis,
+  setAxisEnabled,
   MAX_KEYWORD_LENGTH,
   type BardSettings,
 } from '../station/settings.js';
 import { requireSurface } from '../station/writer.js';
+import { axisIsLive } from '../station/reconcile.js';
 
 /**
  * The controls behind the three panels.
@@ -58,7 +59,11 @@ export const bardComponents: readonly BardComponentHandler[] = [
       const bots = invocation.params[2] === 'bots';
       const guildId = invocation.guildId ?? '';
       if (axis === undefined) return { notice: 'That control names no axis.' };
-      const next = toggleAxis(await readSettings(guildId), axis, bots);
+      const current = await readSettings(guildId);
+      const bucket = bots ? current.botAxes : current.axes;
+      const live = axisIsLive(bucket[axis]);
+      // press the state the panel is SHOWING, not the raw flag
+      const next = setAxisEnabled(current, axis, !live, bots);
       await write(guildId, next);
       return blocks(stationBlocks(next, { invokerId: invoker }));
     },

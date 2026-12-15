@@ -79,6 +79,16 @@ const toggle = (ctx: RenderCtx, axis: Axis, on: boolean, bots: boolean): PageAct
 const axisLine = (axis: Axis, setting: { enabled: boolean; roleId?: string } | undefined): string =>
   `:${axis.emojiName}: **${axis.label}** · ${roleOf(setting?.roleId)}`;
 
+/**
+ * An axis is LIVE only when it is switched on AND has a role to grant.
+ *
+ * The panel showed a green check beside four axes reading "no role": the switch was on, but there was nothing
+ * for BARD to assign, so the row promised an effect it could not have. A control that says "working" while
+ * doing nothing is the same class of lie as the role-beside-a-red-switch that shipped earlier — in reverse.
+ */
+const isLive = (setting: { enabled: boolean; roleId?: string } | undefined): boolean =>
+  setting?.enabled === true && setting?.roleId !== undefined;
+
 export function stationBlocks(settings: BardSettings, ctx: RenderCtx): RenderBlock[] {
   // ONE title. The frame already names the module; a second "BARD", a description and a page heading
   // beneath it is three ways of saying the same thing.
@@ -88,7 +98,7 @@ export function stationBlocks(settings: BardSettings, ctx: RenderCtx): RenderBlo
     blocks.push({
       kind: 'section',
       content: axisLine(axis, setting),
-      accessory: toggle(ctx, axis, setting?.enabled === true, false),
+      accessory: toggle(ctx, axis, isLive(setting), false),
     });
   }
   if (BOT_AXES.length > 0) {
@@ -98,7 +108,7 @@ export function stationBlocks(settings: BardSettings, ctx: RenderCtx): RenderBlo
       blocks.push({
         kind: 'section',
         content: axisLine(axis, setting),
-        accessory: toggle(ctx, axis, setting?.enabled === true, true),
+        accessory: toggle(ctx, axis, isLive(setting), true),
       });
     }
   }

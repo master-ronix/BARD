@@ -81,6 +81,29 @@ export function toggleAxis(settings: BardSettings, id: string, bots: boolean): B
  * Configuring a role is a statement of intent; the toggle is how you suspend it. The panel still shows the
  * state and the toggle still turns it off.
  */
+/**
+ * Switch an axis on or off, for the state the panel DISPLAYS.
+ *
+ * The panel shows an axis as live only when it is enabled AND has a role. If the toggle simply flipped
+ * `enabled`, an axis that was enabled with no role would display as off, and pressing it would turn it off —
+ * the button would appear to do nothing. So the press sets the displayed state, which is what the member is
+ * looking at.
+ */
+export function setAxisEnabled(
+  settings: BardSettings,
+  id: string,
+  enabled: boolean,
+  bots = false,
+): BardSettings {
+  const bucket = bots ? settings.botAxes : settings.axes;
+  const current = bucket[id] ?? { enabled: false };
+  const next: AxisSetting =
+    current.roleId === undefined ? { enabled } : { enabled, roleId: current.roleId };
+  return bots
+    ? { ...settings, botAxes: { ...settings.botAxes, [id]: next } }
+    : { ...settings, axes: { ...settings.axes, [id]: next } };
+}
+
 export function setAxisRole(settings: BardSettings, id: string, roleId: string | undefined): BardSettings {
   const current = settings.axes[id] ?? { enabled: false };
   const next: AxisSetting =

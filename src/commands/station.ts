@@ -5,6 +5,8 @@ import { requireSurface } from '../station/writer.js';
 
 interface RoleInteraction {
   readonly options: { getRole(name: string): { readonly id: string } | null };
+  /** The member who ran the command — every control's customId must carry them. */
+  readonly user?: { readonly id: string };
   /**
    * One private follow-up. The command's first reply is a PUBLIC page — the panel — and a public defer cannot
    * be made private afterwards. The confirmation is therefore a follow-up, which is the only route to a
@@ -80,7 +82,7 @@ export const stationCommand = defineCommand({
     return {
       page: 'station',
       data: {
-        blocks: stationBlocks(next, { invokerId: context.invokerId }),
+        blocks: stationBlocks(next, { invokerId: interaction.user?.id ?? '' }),
         lines: ['Configure BARD’s status roles.'],
       },
     };

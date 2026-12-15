@@ -20068,10 +20068,10 @@ function parseSettings(raw) {
     games: pick2(gamesRaw)
   };
 }
-function toggleAxis(settings, id, bots) {
+function setAxisEnabled(settings, id, enabled, bots = false) {
   const bucket = bots ? settings.botAxes : settings.axes;
   const current = bucket[id] ?? { enabled: false };
-  const next = { ...current, enabled: !current.enabled };
+  const next = current.roleId === void 0 ? { enabled } : { enabled, roleId: current.roleId };
   return bots ? { ...settings, botAxes: { ...settings.botAxes, [id]: next } } : { ...settings, axes: { ...settings.axes, [id]: next } };
 }
 function setAxisRole(settings, id, roleId) {
@@ -20143,6 +20143,7 @@ var toggle = (ctx, axis, on, bots) => ({
   emojiName: on ? "bard_toggle_on" : "bard_toggle_off"
 });
 var axisLine = (axis, setting) => `:${axis.emojiName}: **${axis.label}** \xB7 ${roleOf(setting?.roleId)}`;
+var isLive = (setting) => setting?.enabled === true && setting?.roleId !== void 0;
 function stationBlocks(settings, ctx) {
   const blocks2 = [text("**Station**")];
   for (const axis of AXES.filter((a) => a.kind !== "vanity")) {
@@ -20150,7 +20151,7 @@ function stationBlocks(settings, ctx) {
     blocks2.push({
       kind: "section",
       content: axisLine(axis, setting),
-      accessory: toggle(ctx, axis, setting?.enabled === true, false)
+      accessory: toggle(ctx, axis, isLive(setting), false)
     });
   }
   if (BOT_AXES.length > 0) {
@@ -20160,7 +20161,7 @@ function stationBlocks(settings, ctx) {
       blocks2.push({
         kind: "section",
         content: axisLine(axis, setting),
-        accessory: toggle(ctx, axis, setting?.enabled === true, true)
+        accessory: toggle(ctx, axis, isLive(setting), true)
       });
     }
   }
@@ -20296,7 +20297,7 @@ var stationCommand = defineCommand({
     return {
       page: "station",
       data: {
-        blocks: stationBlocks(next, { invokerId: context.invokerId }),
+        blocks: stationBlocks(next, { invokerId: interaction.user?.id ?? "" }),
         lines: ["Configure BARD\u2019s status roles."]
       }
     };
@@ -20357,113 +20358,6 @@ var vanityPage = definePage({
     return { data: { lines: ["Keywords BARD looks for in a member's custom status."] }, blocks: vanityBlocks(settings, ctx) };
   }
 });
-
-// src/components/bard.components.ts
-var blocks = (b) => ({ blocks: b });
-var readSettings = async (guildId) => parseSettings(await requireSurface().read(guildId));
-var write = async (guildId, settings) => {
-  await requireSurface().write(guildId, settings);
-};
-var payload = (params, index) => params[index];
-var bardComponents = [
-  {
-    customIdPrefix: "bard:toggle:",
-    ack: "update",
-    permissions: { rbac: "ADMIN" },
-    deniedReason: "Managing BARD\u2019s axes needs Administrator.",
-    build: async (invocation) => {
-      const invoker = invocation.invokerId ?? invocation.params[0] ?? "";
-      const axis = payload(invocation.params, 1);
-      const bots = invocation.params[2] === "bots";
-      const guildId = invocation.guildId ?? "";
-      if (axis === void 0) return { notice: "That control names no axis." };
-      const next = toggleAxis(await readSettings(guildId), axis, bots);
-      await write(guildId, next);
-      return blocks(stationBlocks(next, { invokerId: invoker }));
-    }
-  },
-  {
-    customIdPrefix: "bard:game:",
-    ack: "update",
-    permissions: { rbac: "ADMIN" },
-    deniedReason: "Per-game roles need Administrator.",
-    build: async (invocation) => {
-      const invoker = invocation.invokerId ?? invocation.params[0] ?? "";
-      const gameId = payload(invocation.params, 1);
-      const game = GAMES.find((g) => g.id === gameId);
-      if (gameId === void 0 || game === void 0) return { notice: "That game is not one BARD detects." };
-      return blocks([
-        ...gamingBlocks(await readSettings(invocation.guildId ?? ""), { invokerId: invoker }),
-        gameRolePicker(gameId, game.label, { invokerId: invoker })
-      ]);
-    }
-  },
-  {
-    customIdPrefix: "bard:gamerole:",
-    ack: "update",
-    permissions: { rbac: "ADMIN" },
-    deniedReason: "Per-game roles need Administrator.",
-    build: async (invocation) => {
-      const invoker = invocation.invokerId ?? invocation.params[0] ?? "";
-      const gameId = payload(invocation.params, 1);
-      const roleId = invocation.values?.[0];
-      const guildId = invocation.guildId ?? "";
-      if (gameId === void 0 || roleId === void 0) return { notice: "No role was picked." };
-      const next = setGameRole(await readSettings(guildId), gameId, roleId);
-      await write(guildId, next);
-      return {
-        notice: `${gameFor(gameId)?.label ?? gameId} now grants that role.`
-      };
-    }
-  },
-  {
-    customIdPrefix: "bard:vanity:add:",
-    ack: "none",
-    permissions: { rbac: "ADMIN" },
-    deniedReason: "Maintaining keywords needs Administrator.",
-    build: async (invocation) => {
-      const invoker = invocation.invokerId ?? invocation.params[0] ?? "";
-      return textInputModal(`bard:vanity:save:${invoker}:`, "Add a vanity keyword", {
-        customId: "word",
-        label: "Word or phrase to detect in a custom status",
-        style: "short",
-        required: true,
-        maxLength: MAX_KEYWORD_LENGTH,
-        placeholder: "e.g. vibing"
-      });
-    }
-  },
-  {
-    customIdPrefix: "bard:vanity:save:",
-    ack: "update",
-    permissions: { rbac: "ADMIN" },
-    deniedReason: "Maintaining keywords needs Administrator.",
-    build: async (invocation) => {
-      const invoker = invocation.invokerId ?? invocation.params[0] ?? "";
-      const guildId = invocation.guildId ?? "";
-      const current = await readSettings(guildId);
-      const result = addKeyword(current, invocation.fields?.["word"] ?? "");
-      if (!result.ok) return { notice: result.reason };
-      await write(guildId, result.settings);
-      return blocks(vanityBlocks(result.settings, { invokerId: invoker }));
-    }
-  },
-  {
-    customIdPrefix: "bard:vanity:del:",
-    ack: "update",
-    permissions: { rbac: "ADMIN" },
-    deniedReason: "Maintaining keywords needs Administrator.",
-    build: async (invocation) => {
-      const invoker = invocation.invokerId ?? invocation.params[0] ?? "";
-      const raw = payload(invocation.params, 1);
-      const guildId = invocation.guildId ?? "";
-      if (raw === void 0) return { notice: "That control names no keyword." };
-      const next = removeKeyword(await readSettings(guildId), decodeURIComponent(raw));
-      await write(guildId, next);
-      return blocks(vanityBlocks(next, { invokerId: invoker }));
-    }
-  }
-];
 
 // src/services/role-reconciler.ts
 function statusAdvertisesServer(customStatus, keywords) {
@@ -20578,6 +20472,7 @@ var PRESENCE_SCOPE = /* @__PURE__ */ new Set([
   "games"
 ]);
 var VOICE_SCOPE = /* @__PURE__ */ new Set(["inVc", "botInVc"]);
+var axisIsLive = (setting) => setting?.enabled === true && setting?.roleId !== void 0;
 var inScope = (scope, id) => scope.has("*") || scope.has(id);
 function managedRolesFor(settings, scope = FULL_SCOPE) {
   const managed = /* @__PURE__ */ new Set();
@@ -20595,6 +20490,116 @@ function managedRolesFor(settings, scope = FULL_SCOPE) {
   if (settings.vanity.roleId !== void 0 && inScope(scope, "vanity")) managed.add(settings.vanity.roleId);
   return managed;
 }
+
+// src/components/bard.components.ts
+var blocks = (b) => ({ blocks: b });
+var readSettings = async (guildId) => parseSettings(await requireSurface().read(guildId));
+var write = async (guildId, settings) => {
+  await requireSurface().write(guildId, settings);
+};
+var payload = (params, index) => params[index];
+var bardComponents = [
+  {
+    customIdPrefix: "bard:toggle:",
+    ack: "update",
+    permissions: { rbac: "ADMIN" },
+    deniedReason: "Managing BARD\u2019s axes needs Administrator.",
+    build: async (invocation) => {
+      const invoker = invocation.invokerId ?? invocation.params[0] ?? "";
+      const axis = payload(invocation.params, 1);
+      const bots = invocation.params[2] === "bots";
+      const guildId = invocation.guildId ?? "";
+      if (axis === void 0) return { notice: "That control names no axis." };
+      const current = await readSettings(guildId);
+      const bucket = bots ? current.botAxes : current.axes;
+      const live = axisIsLive(bucket[axis]);
+      const next = setAxisEnabled(current, axis, !live, bots);
+      await write(guildId, next);
+      return blocks(stationBlocks(next, { invokerId: invoker }));
+    }
+  },
+  {
+    customIdPrefix: "bard:game:",
+    ack: "update",
+    permissions: { rbac: "ADMIN" },
+    deniedReason: "Per-game roles need Administrator.",
+    build: async (invocation) => {
+      const invoker = invocation.invokerId ?? invocation.params[0] ?? "";
+      const gameId = payload(invocation.params, 1);
+      const game = GAMES.find((g) => g.id === gameId);
+      if (gameId === void 0 || game === void 0) return { notice: "That game is not one BARD detects." };
+      return blocks([
+        ...gamingBlocks(await readSettings(invocation.guildId ?? ""), { invokerId: invoker }),
+        gameRolePicker(gameId, game.label, { invokerId: invoker })
+      ]);
+    }
+  },
+  {
+    customIdPrefix: "bard:gamerole:",
+    ack: "update",
+    permissions: { rbac: "ADMIN" },
+    deniedReason: "Per-game roles need Administrator.",
+    build: async (invocation) => {
+      const invoker = invocation.invokerId ?? invocation.params[0] ?? "";
+      const gameId = payload(invocation.params, 1);
+      const roleId = invocation.values?.[0];
+      const guildId = invocation.guildId ?? "";
+      if (gameId === void 0 || roleId === void 0) return { notice: "No role was picked." };
+      const next = setGameRole(await readSettings(guildId), gameId, roleId);
+      await write(guildId, next);
+      return {
+        notice: `${gameFor(gameId)?.label ?? gameId} now grants that role.`
+      };
+    }
+  },
+  {
+    customIdPrefix: "bard:vanity:add:",
+    ack: "none",
+    permissions: { rbac: "ADMIN" },
+    deniedReason: "Maintaining keywords needs Administrator.",
+    build: async (invocation) => {
+      const invoker = invocation.invokerId ?? invocation.params[0] ?? "";
+      return textInputModal(`bard:vanity:save:${invoker}:`, "Add a vanity keyword", {
+        customId: "word",
+        label: "Word or phrase to detect in a custom status",
+        style: "short",
+        required: true,
+        maxLength: MAX_KEYWORD_LENGTH,
+        placeholder: "e.g. vibing"
+      });
+    }
+  },
+  {
+    customIdPrefix: "bard:vanity:save:",
+    ack: "update",
+    permissions: { rbac: "ADMIN" },
+    deniedReason: "Maintaining keywords needs Administrator.",
+    build: async (invocation) => {
+      const invoker = invocation.invokerId ?? invocation.params[0] ?? "";
+      const guildId = invocation.guildId ?? "";
+      const current = await readSettings(guildId);
+      const result = addKeyword(current, invocation.fields?.["word"] ?? "");
+      if (!result.ok) return { notice: result.reason };
+      await write(guildId, result.settings);
+      return blocks(vanityBlocks(result.settings, { invokerId: invoker }));
+    }
+  },
+  {
+    customIdPrefix: "bard:vanity:del:",
+    ack: "update",
+    permissions: { rbac: "ADMIN" },
+    deniedReason: "Maintaining keywords needs Administrator.",
+    build: async (invocation) => {
+      const invoker = invocation.invokerId ?? invocation.params[0] ?? "";
+      const raw = payload(invocation.params, 1);
+      const guildId = invocation.guildId ?? "";
+      if (raw === void 0) return { notice: "That control names no keyword." };
+      const next = removeKeyword(await readSettings(guildId), decodeURIComponent(raw));
+      await write(guildId, next);
+      return blocks(vanityBlocks(next, { invokerId: invoker }));
+    }
+  }
+];
 
 // src/services/role-budget.ts
 var SYSTEM_CLOCK = {
@@ -20753,7 +20758,7 @@ var bardEvents = [
 // src/manifest.generated.ts
 var manifest = {
   "name": "bard",
-  "version": "4.2.1",
+  "version": "4.2.2",
   "description": "Mirror a member's roles to their live presence, voice, games and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",
