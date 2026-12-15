@@ -20111,111 +20111,6 @@ function removeKeyword(settings, word) {
   };
 }
 
-// src/station/writer.ts
-var surface;
-var CONFIG_WRITER_TOKEN = /* @__PURE__ */ Symbol.for("core.ConfigWriter");
-function captureWriter(container2) {
-  const c = container2;
-  const resolved = c?.tryResolve?.(CONFIG_WRITER_TOKEN);
-  if (resolved !== void 0 && resolved !== null) surface = resolved;
-}
-function configSurface() {
-  return surface;
-}
-function requireSurface() {
-  if (surface === void 0) {
-    throw new Error(
-      "BARD cannot persist: this deployment granted no config writer, so every toggle would be a display"
-    );
-  }
-  return surface;
-}
-
-// src/commands/station.ts
-var EPHEMERAL2 = 1 << 6;
-var FIELDS = [
-  { option: "in-voice", label: "In voice", axis: "inVc", bots: false },
-  { option: "playing", label: "Playing", axis: "playing", bots: false },
-  { option: "streaming", label: "Streaming", axis: "streaming", bots: false },
-  { option: "watching", label: "Watching", axis: "watching", bots: false },
-  { option: "listening", label: "Listening", axis: "listening", bots: false },
-  { option: "vanity", label: "Vanity", axis: "vanity", bots: false },
-  { option: "bot-in-call", label: "Bot in call", axis: "inVc", bots: true }
-];
-var stationCommand = defineCommand({
-  name: "station",
-  description: "Configure BARD\u2019s status roles, or open the station panel",
-  pages: ["station"],
-  guildOnly: true,
-  /**
-   * PRIVATE, and it must stay private: a filled `/station` answers with a confirmation listing every role it
-   * assigned, and a confirmation that announces a guild's role configuration to the channel is not a
-   * confirmation, it is a disclosure. The panel is private for the same reason.
-   */
-  ephemeral: false,
-  permissions: { rbac: "ADMIN" },
-  options: FIELDS.map((f) => ({
-    name: f.option,
-    description: `Role to grant when a member is ${f.label.toLowerCase()}`,
-    type: 8,
-    required: false
-  })),
-  execute: async (rawInteraction, context) => {
-    const interaction = rawInteraction;
-    const guildId = context.identity.guildId ?? "";
-    const surface2 = requireSurface();
-    const current = parseSettings(await surface2.read(guildId));
-    const applied = [];
-    let next = current;
-    for (const field of FIELDS) {
-      const picked = interaction.options.getRole(field.option);
-      if (picked === null) continue;
-      if (field.bots) {
-        const axis = next.botAxes[field.axis] ?? { enabled: false };
-        next = { ...next, botAxes: { ...next.botAxes, [field.axis]: { enabled: true, roleId: picked.id } } };
-      } else {
-        next = setAxisRole(next, field.axis, picked.id);
-      }
-      applied.push({ label: field.label, roleId: picked.id });
-    }
-    if (applied.length === 0) {
-      return { page: "station", data: context.data };
-    }
-    await surface2.write(guildId, next);
-    const confirmation = [
-      `**${applied.length} role${applied.length === 1 ? "" : "s"} updated**`,
-      ...applied.map((row) => `**${row.label}** \xB7 <@&${row.roleId}>`)
-    ].join("\n");
-    return {
-      page: "station",
-      data: context.data,
-      followUp: { content: confirmation, ephemeral: true }
-    };
-  }
-});
-
-// src/commands/gaming.ts
-var gamingCommand = defineCommand({
-  name: "gaming",
-  description: "Give each detected game its own role",
-  pages: ["gaming"],
-  guildOnly: true,
-  ephemeral: false,
-  permissions: { rbac: "ADMIN" },
-  execute: async (_interaction, context) => ({ page: "gaming", data: context.data })
-});
-
-// src/commands/vanity.ts
-var vanityCommand = defineCommand({
-  name: "vanity",
-  description: "Maintain the keywords BARD looks for in a custom status",
-  pages: ["vanity"],
-  guildOnly: true,
-  ephemeral: false,
-  permissions: { rbac: "ADMIN" },
-  execute: async (_interaction, context) => ({ page: "vanity", data: context.data })
-});
-
 // src/station/axes.ts
 var AXES = [
   { id: "inVc", label: "In voice", emojiName: "bard_voice", kind: "voice", forBots: false },
@@ -20326,6 +20221,109 @@ function vanityBlocks(settings, ctx) {
   }
   return blocks2;
 }
+
+// src/station/writer.ts
+var surface;
+var CONFIG_WRITER_TOKEN = /* @__PURE__ */ Symbol.for("core.ConfigWriter");
+function captureWriter(container2) {
+  const c = container2;
+  const resolved = c?.tryResolve?.(CONFIG_WRITER_TOKEN);
+  if (resolved !== void 0 && resolved !== null) surface = resolved;
+}
+function configSurface() {
+  return surface;
+}
+function requireSurface() {
+  if (surface === void 0) {
+    throw new Error(
+      "BARD cannot persist: this deployment granted no config writer, so every toggle would be a display"
+    );
+  }
+  return surface;
+}
+
+// src/commands/station.ts
+var EPHEMERAL2 = 1 << 6;
+var FIELDS = [
+  { option: "in-voice", label: "In voice", axis: "inVc", bots: false },
+  { option: "playing", label: "Playing", axis: "playing", bots: false },
+  { option: "streaming", label: "Streaming", axis: "streaming", bots: false },
+  { option: "watching", label: "Watching", axis: "watching", bots: false },
+  { option: "listening", label: "Listening", axis: "listening", bots: false },
+  { option: "vanity", label: "Vanity", axis: "vanity", bots: false },
+  { option: "bot-in-call", label: "Bot in call", axis: "inVc", bots: true }
+];
+var stationCommand = defineCommand({
+  name: "station",
+  description: "Configure BARD\u2019s status roles, or open the station panel",
+  pages: ["station"],
+  guildOnly: true,
+  /**
+   * PRIVATE, and it must stay private: a filled `/station` answers with a confirmation listing every role it
+   * assigned, and a confirmation that announces a guild's role configuration to the channel is not a
+   * confirmation, it is a disclosure. The panel is private for the same reason.
+   */
+  ephemeral: false,
+  permissions: { rbac: "ADMIN" },
+  options: FIELDS.map((f) => ({
+    name: f.option,
+    description: `Role to grant when a member is ${f.label.toLowerCase()}`,
+    type: 8,
+    required: false
+  })),
+  execute: async (rawInteraction, context) => {
+    const interaction = rawInteraction;
+    const guildId = context.identity.guildId ?? "";
+    const surface2 = requireSurface();
+    const current = parseSettings(await surface2.read(guildId));
+    const applied = [];
+    let next = current;
+    for (const field of FIELDS) {
+      const picked = interaction.options.getRole(field.option);
+      if (picked === null) continue;
+      if (field.bots) {
+        const axis = next.botAxes[field.axis] ?? { enabled: false };
+        next = { ...next, botAxes: { ...next.botAxes, [field.axis]: { enabled: true, roleId: picked.id } } };
+      } else {
+        next = setAxisRole(next, field.axis, picked.id);
+      }
+      applied.push({ label: field.label, roleId: picked.id });
+    }
+    if (applied.length === 0) {
+      return { page: "station", data: context.data };
+    }
+    await surface2.write(guildId, next);
+    return {
+      page: "station",
+      data: {
+        blocks: stationBlocks(next, { invokerId: context.invokerId }),
+        lines: ["Configure BARD\u2019s status roles."]
+      }
+    };
+  }
+});
+
+// src/commands/gaming.ts
+var gamingCommand = defineCommand({
+  name: "gaming",
+  description: "Give each detected game its own role",
+  pages: ["gaming"],
+  guildOnly: true,
+  ephemeral: false,
+  permissions: { rbac: "ADMIN" },
+  execute: async (_interaction, context) => ({ page: "gaming", data: context.data })
+});
+
+// src/commands/vanity.ts
+var vanityCommand = defineCommand({
+  name: "vanity",
+  description: "Maintain the keywords BARD looks for in a custom status",
+  pages: ["vanity"],
+  guildOnly: true,
+  ephemeral: false,
+  permissions: { rbac: "ADMIN" },
+  execute: async (_interaction, context) => ({ page: "vanity", data: context.data })
+});
 
 // src/pages/station.page.ts
 var stationPage = definePage({
@@ -20755,7 +20753,7 @@ var bardEvents = [
 // src/manifest.generated.ts
 var manifest = {
   "name": "bard",
-  "version": "4.1.0",
+  "version": "4.2.0",
   "description": "Mirror a member's roles to their live presence, voice, games and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",

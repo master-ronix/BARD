@@ -37,13 +37,12 @@ describe('a command passes the page data through, unchanged', () => {
   });
 });
 
-describe('/station with options declares a private follow-up and still shows the panel', () => {
+describe('/station with options refreshes the panel with the new roles', () => {
   /**
-   * Discord fixes a message's ephemeral state at the first response, and the first follow-up after a defer is
-   * treated as an edit of it. So the module DECLARES the follow-up and the host sends it after the render —
-   * which is what makes it a genuine private message.
+   * The panel must show the roles it just configured. The command used to return the page data the provider
+   * had rendered BEFORE the write, so the reply showed the previous state and the change looked lost.
    */
-  test('the reply is the panel and the follow-up is declared, private, and lists the roles', async () => {
+  test('the reply is the panel, rebuilt from the settings that were just written', async () => {
     const withRoles = {
       options: {
         getRole: (name: string) =>
@@ -53,23 +52,20 @@ describe('/station with options declares a private follow-up and still shows the
 
     const out = (await stationCommand.execute(withRoles, context)) as unknown as {
       page?: string;
-      data?: Record<string, unknown>;
-      followUp?: { content?: string; ephemeral?: boolean };
+      data?: { blocks?: readonly { content?: string }[] };
+      followUp?: unknown;
     };
 
-    // THE REPLY IS THE PANEL — a public page, standard grammar.
     expect(out.page).toBe('station');
-    expect(out.data?.['blocks']).toEqual(pageData.blocks);
-
-    // THE CONFIRMATION IS DECLARED, PRIVATE, AND NAMES EVERY ROLE.
-    expect(out.followUp?.ephemeral).toBe(true);
-    expect(out.followUp?.content).toContain('2 roles updated');
-    expect(out.followUp?.content).toContain('<@&r-voice>');
-    expect(out.followUp?.content).toContain('<@&r-play>');
+    // no private notice any more — the interface itself is the answer
+    expect(out.followUp).toBeUndefined();
+    const rendered = JSON.stringify(out.data?.blocks ?? []);
+    expect(rendered).toContain('<@&r-voice>');
+    expect(rendered).toContain('<@&r-play>');
   });
 
-  test('with no options there is no follow-up at all', async () => {
-    const out = (await stationCommand.execute(interaction, context)) as unknown as { followUp?: unknown };
-    expect(out.followUp).toBeUndefined();
+  test('with no options the panel is the provider’s page data, unchanged', async () => {
+    const out = (await stationCommand.execute(interaction, context)) as unknown as { data?: unknown };
+    expect(out.data).toEqual(pageData);
   });
 });

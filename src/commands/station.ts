@@ -1,5 +1,6 @@
 import { defineCommand } from '@quixotic_mnemonics/swastik';
 import { parseSettings, setAxisRole, type BardSettings } from '../station/settings.js';
+import { stationBlocks } from '../station/blocks.js';
 import { requireSurface } from '../station/writer.js';
 
 interface RoleInteraction {
@@ -70,24 +71,18 @@ export const stationCommand = defineCommand({
       return { page: 'station', data: context.data };
     }
 
-    // SOMETHING FILLED — assign, confirm privately, then show the panel.
+    // SOMETHING FILLED — assign, then answer with the PANEL REBUILT FROM THE NEW SETTINGS.
     //
-    // THE CONFIRMATION IS A FOLLOW-UP, NOT THE REPLY. The reply is the panel, and it is public, so it wears
-    // the standard grammar. The confirmation is private, so it wears the NOTICE grammar: no accent, no band,
-    // no footer, no blocks — one compact message the channel cannot see.
+    // The old code returned `context.data`, which the provider had rendered BEFORE this write. So the panel
+    // came back showing the roles as they were — configured and stale — and the change looked like it had not
+    // happened. Rebuilding from `next` is the whole fix: configure, then refresh the interface with the result.
     await surface.write(guildId, next as unknown as Record<string, unknown>);
-    const confirmation = [
-      `**${applied.length} role${applied.length === 1 ? '' : 's'} updated**`,
-      ...applied.map((row) => `**${row.label}** · <@&${row.roleId}>`),
-    ].join('\n');
-    // DECLARED, NOT SENT. Discord fixes a message's ephemeral state at the first response, and the first
-    // follow-up after a defer is treated as an edit of that response — so a follow-up sent from here had its
-    // flag ignored and was swallowed into the public panel. The host sends this AFTER the panel is rendered,
-    // which makes it a genuine second message and lets the ephemeral flag apply.
     return {
       page: 'station',
-      data: context.data,
-      followUp: { content: confirmation, ephemeral: true },
+      data: {
+        blocks: stationBlocks(next, { invokerId: context.invokerId }),
+        lines: ['Configure BARD’s status roles.'],
+      },
     };
   },
 });
