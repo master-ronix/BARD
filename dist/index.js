@@ -20720,7 +20720,7 @@ function describeRoleFailure(err, action, ids) {
   const message = err instanceof Error ? err.message : String(err);
   const forbidden = message.toLowerCase().includes("missing permissions") || message.toLowerCase().includes("forbidden") || typeof err === "object" && err !== null && err.code === 50013;
   if (forbidden) {
-    return `cannot ${action} ${ids.join(", ")} \u2014 BARD's highest role is not above it. Move BARD's role higher in the role list, or choose a role below it.`;
+    return `cannot ${action} ${ids.join(", ")} \u2014 Discord refused with Missing Permissions. One of: the role sits at or above BARD's highest role; the MEMBER's highest role does (a bot may not modify such a member at all); the role is managed by an integration; or BARD lacks Manage Roles.`;
   }
   return `cannot ${action} ${ids.join(", ")} \u2014 ${message}`;
 }
@@ -20791,7 +20791,7 @@ var bardEvents = [
 // src/manifest.generated.ts
 var manifest = {
   "name": "bard",
-  "version": "4.5.3",
+  "version": "4.5.4",
   "description": "Mirror a member's roles to their live presence, voice, games and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",

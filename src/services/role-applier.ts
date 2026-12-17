@@ -28,7 +28,13 @@ export interface RoleCollectionLike {
 export interface MemberLike {
   readonly id: string;
   readonly user: { readonly bot: boolean };
-  readonly guild: { readonly id: string };
+  readonly guild: {
+    readonly id: string;
+    /** The bot's own membership, so the two positions can be compared before Discord refuses. */
+    readonly members?: { readonly me?: { readonly roles?: { readonly highest?: { readonly position?: number } } } } | null;
+  };
+  /** The member's highest role position — the OTHER hierarchy that Discord enforces. */
+  readonly rolesHighest?: { readonly position?: number };
   readonly roles: RoleCollectionLike;
   readonly presence?: { readonly activities: readonly ActivityLike[] } | null;
   readonly voice?: { readonly channelId: string | null } | null;
@@ -126,6 +132,21 @@ export async function reconcileMember(
  * the bot's own highest role. That is a configuration mistake, not a transient fault, and it must be said —
  * otherwise the panel says a role is configured and the member never receives it.
  */
+/**
+ * Discord answers 50013 Missing Permissions for FOUR different reasons, and guessing one of them wastes the
+ * reader's time — the owner confirmed Dumby's role is already the highest, so the message this used to produce
+ * ("BARD's highest role is not above it") was simply false.
+ *
+ * The four:
+ *   1. the role being assigned sits at or above the bot's highest role;
+ *   2. the MEMBER's highest role sits at or above the bot's — a bot may not modify such a member at all,
+ *      even to give them a role that is itself lower;
+ *   3. the role is managed by an integration (a bot's own role, a booster role) and cannot be assigned by hand;
+ *   4. the bot lacks Manage Roles in the channel or guild.
+ *
+ * The message now names all four and the role id, so the reader can tell which one it is instead of being sent
+ * to the role list on a guess.
+ */
 export function describeRoleFailure(err: unknown, action: 'add' | 'remove', ids: readonly string[]): string {
   const message = err instanceof Error ? err.message : String(err);
   const forbidden =
@@ -134,8 +155,10 @@ export function describeRoleFailure(err: unknown, action: 'add' | 'remove', ids:
     (typeof err === 'object' && err !== null && (err as { code?: unknown }).code === 50013);
   if (forbidden) {
     return (
-      `cannot ${action} ${ids.join(', ')} — BARD's highest role is not above it. ` +
-      'Move BARD\'s role higher in the role list, or choose a role below it.'
+      `cannot ${action} ${ids.join(', ')} — Discord refused with Missing Permissions. ` +
+      'One of: the role sits at or above BARD\'s highest role; the MEMBER\'s highest role does ' +
+      '(a bot may not modify such a member at all); the role is managed by an integration; ' +
+      'or BARD lacks Manage Roles.'
     );
   }
   return `cannot ${action} ${ids.join(', ')} — ${message}`;

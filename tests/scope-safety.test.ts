@@ -78,14 +78,16 @@ describe('an event only decides the axes it can see', () => {
 });
 
 describe('a refused role edit is reported, not swallowed', () => {
-  test('a Forbidden failure names the hierarchy', async () => {
+  test('a Forbidden failure names every cause, not one guess', async () => {
     const { describeRoleFailure } = await import('../src/services/role-applier.js');
     const message = describeRoleFailure(
       Object.assign(new Error('Missing Permissions'), { code: 50013 }),
       'add',
       ['r1'],
     );
-    expect(message).toContain("BARD's highest role is not above it");
+    expect(message).toContain('Missing Permissions');
+    // it must NOT guess one cause: the member's own hierarchy produces the same 50013
+    expect(message).toContain('MEMBER');
     expect(message).toContain('r1');
   });
 

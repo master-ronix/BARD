@@ -10,7 +10,13 @@ import { MAX_KEYWORDS, MAX_KEYWORD_LENGTH, type BardSettings } from './settings.
 
 export interface PageActionButton {
   readonly customId?: string;
-  readonly label: string;
+  /**
+   * OPTIONAL, and OMITTED rather than empty for an icon-only control.
+   *
+   * Discord rejects an empty label with 50035 `accessory.label[BASE_TYPE_REQUIRED]` and refuses the WHOLE
+   * message — which is why pressing a toggle changed nothing and why the vanity page fell back to raw text.
+   */
+  readonly label?: string;
   readonly style?: 1 | 2 | 3 | 4 | 5;
   readonly disabled?: boolean;
   readonly emoji?: { readonly name: string; readonly id?: string };
