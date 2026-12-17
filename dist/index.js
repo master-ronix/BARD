@@ -20138,7 +20138,6 @@ var text = (content) => ({ kind: "text", content });
 var roleOf = (id) => id === void 0 ? "no role" : `<@&${id}>`;
 var toggle = (ctx, axis, on, bots, hasRole) => ({
   customId: `bard:toggle:${ctx.invokerId}:${axis.id}${bots ? ":bots" : ""}`,
-  label: "",
   style: on ? 3 : 4,
   emojiName: on ? "bard_toggle_on" : "bard_toggle_off",
   /**
@@ -20212,7 +20211,6 @@ function vanityBlocks(settings, ctx) {
       content: `\`${word}\``,
       accessory: {
         customId: `bard:vanity:del:${ctx.invokerId}:${encodeURIComponent(word)}`,
-        label: "",
         style: 4,
         emoji: { name: "\u{1F5D1}\uFE0F" }
       }
@@ -20793,7 +20791,7 @@ var bardEvents = [
 // src/manifest.generated.ts
 var manifest = {
   "name": "bard",
-  "version": "4.5.0",
+  "version": "4.5.1",
   "description": "Mirror a member's roles to their live presence, voice, games and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",

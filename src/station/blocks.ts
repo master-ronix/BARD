@@ -63,6 +63,13 @@ const roleOf = (id: string | undefined): string => (id === undefined ? 'no role'
  * twice. The button shows a check when the axis is on and a bar when it is off, on green and red
  * respectively — one glance, no reading.
  */
+/**
+ * AN ICON-ONLY BUTTON OMITS `label`. It does not send an empty one.
+ *
+ * Discord answers 50035 `accessory.label[BASE_TYPE_REQUIRED]` and rejects the ENTIRE message. That single empty
+ * string is why pressing a toggle did nothing — the edit was refused, so the panel never changed — and why the
+ * vanity page fell back to raw text with `:bard_vanity:` showing literally: its blocks were refused too.
+ */
 const toggle = (
   ctx: RenderCtx,
   axis: Axis,
@@ -71,7 +78,6 @@ const toggle = (
   hasRole: boolean,
 ): PageActionButton => ({
   customId: `bard:toggle:${ctx.invokerId}:${axis.id}${bots ? ':bots' : ''}`,
-  label: '',
   style: on ? 3 : 4,
   emojiName: on ? 'bard_toggle_on' : 'bard_toggle_off',
   /**
@@ -179,7 +185,6 @@ export function vanityBlocks(settings: BardSettings, ctx: RenderCtx): RenderBloc
       content: `\`${word}\``,
       accessory: {
         customId: `bard:vanity:del:${ctx.invokerId}:${encodeURIComponent(word)}`,
-        label: '',
         style: 4,
         emoji: { name: '🗑️' },
       },
@@ -203,7 +208,6 @@ export function stationConfirmationBlocks(
       kind: 'section',
       content: `**${row.label}** · <@&${row.roleId}>`,
       accessory: {
-        label: '',
         style: 3,
         disabled: true,
         ...(axis !== undefined ? { emojiName: axis.emojiName } : { label: '✓' }),
