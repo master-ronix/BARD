@@ -78,7 +78,9 @@ describe('the block vocabulary', () => {
     for (const block of vanityBlocks(settings, ctx) as readonly Record<string, unknown>[]) {
       if (block['kind'] !== 'section') continue;
       const accessory = block['accessory'] as Record<string, unknown>;
-      expect(typeof accessory['label']).toBe('string');
+      // An icon-only control OMITS the label. Sending '' is what made Discord refuse the whole message
+      // (50035 accessory.label[BASE_TYPE_REQUIRED]), so the assertion must not require one.
+      expect(accessory['label'] === undefined || typeof accessory['label'] === 'string').toBe(true);
       if (accessory['emoji'] !== undefined) expect(typeof accessory['emoji']).toBe('object');
     }
   });
