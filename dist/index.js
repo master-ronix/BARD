@@ -20791,7 +20791,7 @@ var bardEvents = [
 // src/manifest.generated.ts
 var manifest = {
   "name": "bard",
-  "version": "4.5.4",
+  "version": "4.5.5",
   "description": "Mirror a member's roles to their live presence, voice, games and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",
@@ -20807,8 +20807,6 @@ var manifest = {
       "bard_streaming": "assets/emoji/bard_streaming.png",
       "bard_watching": "assets/emoji/bard_watching.png",
       "bard_listening": "assets/emoji/bard_listening.png",
-      "bard_vibing": "assets/emoji/bard_vibing.png",
-      "bard_chilling": "assets/emoji/bard_chilling.png",
       "bard_gaming": "assets/emoji/bard_gaming.png",
       "bard_vanity": "assets/emoji/bard_vanity.png",
       "bard_minecraft": "assets/emoji/bard_minecraft.png",
