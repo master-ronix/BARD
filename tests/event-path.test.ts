@@ -88,3 +88,39 @@ describe('the acting path, end to end', () => {
     expect(added).toEqual([]);
   });
 });
+
+describe('the activities the event carried are the ones read', () => {
+  /**
+   * `member.presence` is a CACHE LOOKUP. Inside a presenceUpdate it can return the previous presence, so the
+   * custom status read as empty, the vanity keyword did not match, and BARD REMOVED the role instead of
+   * granting it. The audit log showed "Removed a role: The Dragons" and that is this.
+   */
+  test('a presence argument’s own activities override a stale member.presence', async () => {
+    const { readLiveState } = await import('../src/services/role-applier.js');
+    const member = {
+      id: 'u1', user: { bot: false }, guild: { id: 'g1' },
+      roles: { cache: new Map(), add: async () => undefined, remove: async () => undefined },
+      // STALE: the previous presence, with no custom status
+      presence: { activities: [] },
+      voice: { channelId: null },
+    } as never;
+    const fresh = [{ type: 4, name: 'Custom Status', state: 'Bangwing IN' }];
+    expect(readLiveState(member).customStatus).toBe('');
+    expect(readLiveState(member, fresh as never).customStatus).toBe('Bangwing IN');
+  });
+
+  test('the vanity role is granted from the fresh status', async () => {
+    const { desiredRolesFor } = await import('../src/station/reconcile.js');
+    const { setAxisRole, EMPTY_SETTINGS } = await import('../src/station/settings.js');
+    const { readLiveState } = await import('../src/services/role-applier.js');
+    let s = setAxisRole(EMPTY_SETTINGS, 'vanity', 'role-dragons');
+    s = { ...s, vanity: { enabled: true, roleId: 'role-dragons', keywords: ['bangwing in'] } };
+    const member = {
+      id: 'u1', user: { bot: false }, guild: { id: 'g1' },
+      roles: { cache: new Map() }, presence: { activities: [] },
+    } as never;
+    const fresh = [{ type: 4, name: 'Custom Status', state: 'Bangwing IN' }];
+    expect(desiredRolesFor(readLiveState(member, fresh as never), s).has('role-dragons')).toBe(true);
+    expect(desiredRolesFor(readLiveState(member), s).has('role-dragons')).toBe(false);
+  });
+});

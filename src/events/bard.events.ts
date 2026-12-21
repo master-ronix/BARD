@@ -6,10 +6,15 @@
  */
 import { parseSettings } from '../station/settings.js';
 import { FULL_SCOPE, PRESENCE_SCOPE, VOICE_SCOPE, managedRolesFor, type AxisScope } from '../station/reconcile.js';
+import type { ActivityLike } from '../services/role-applier.js';
 import { reconcileMember, type MemberLike } from '../services/role-applier.js';
 import { configSurface } from '../station/writer.js';
 
-async function reconcile(member: MemberLike | null | undefined, scope: AxisScope): Promise<void> {
+async function reconcile(
+  member: MemberLike | null | undefined,
+  scope: AxisScope,
+  activities?: readonly ActivityLike[],
+): Promise<void> {
   if (member === null || member === undefined) return;
   const surface = configSurface();
   if (surface === undefined) return;
@@ -21,7 +26,7 @@ async function reconcile(member: MemberLike | null | undefined, scope: AxisScope
     return; // an unreadable config is not a reason to touch a member's roles
   }
   if (managedRolesFor(settings, scope).size === 0) return;
-  const outcome = await reconcileMember(member, settings, scope);
+  const outcome = await reconcileMember(member, settings, scope, activities);
   // A refused role edit is an ERROR, not a quiet no-op. Thrown here so the host records it as
   // `module-event-error` with the reason — the original handled `Forbidden` by name, and this is the
   // equivalent: the member's role could not be granted and the log says why.
@@ -48,6 +53,22 @@ export interface ModuleEventHandler {
  * have — so two of the four handlers silently did nothing, and no status role was ever assigned. The shape is
  * read here, in one place, because it is the difference between a bot that works and one that looks like it does.
  */
+/**
+ * THE ACTIVITIES THE EVENT CARRIED.
+ *
+ * `member.presence` is a cache lookup and can return the previous presence inside a presenceUpdate, so the
+ * custom status read as empty and the vanity role was REMOVED rather than granted. The presence argument is
+ * the payload; its own `activities` is the truth.
+ */
+const activitiesOf = (...candidates: readonly unknown[]): readonly ActivityLike[] | undefined => {
+  for (const candidate of candidates) {
+    if (candidate === null || typeof candidate !== 'object') continue;
+    const activities = (candidate as { activities?: unknown }).activities;
+    if (Array.isArray(activities)) return activities as readonly ActivityLike[];
+  }
+  return undefined;
+};
+
 const memberOf = (...candidates: readonly unknown[]): MemberLike | undefined => {
   for (const candidate of candidates) {
     if (candidate === null || typeof candidate !== 'object') continue;
@@ -71,7 +92,7 @@ export const bardEvents: readonly ModuleEventHandler[] = [
     handle: async (...args) => {
       // A presence carries activities and a custom status. It carries NO voice state, so it may not
       // decide the voice role — doing that stripped the voice role from every member on every change.
-      await reconcile(memberOf(args[1], args[0]), PRESENCE_SCOPE);
+      await reconcile(memberOf(args[1], args[0]), PRESENCE_SCOPE, activitiesOf(args[1], args[0]));
     },
   },
   {

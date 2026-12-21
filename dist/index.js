@@ -20680,8 +20680,8 @@ var RoleBudget = class {
 // src/services/role-applier.ts
 var ACTIVITY = { PLAYING: 0, STREAMING: 1, LISTENING: 2, WATCHING: 3, CUSTOM: 4 };
 var budget = new RoleBudget(SYSTEM_CLOCK, { capacity: 20, refillPerSecond: 4 });
-function readLiveState(member) {
-  const activities = member.presence?.activities ?? [];
+function readLiveState(member, activitiesOverride) {
+  const activities = activitiesOverride ?? member.presence?.activities ?? [];
   const custom2 = activities.find((a) => a.type === ACTIVITY.CUSTOM);
   const playing = activities.find((a) => a.type === ACTIVITY.PLAYING);
   return {
@@ -20695,8 +20695,8 @@ function readLiveState(member) {
     ...playing !== void 0 ? { activityName: playing.name } : {}
   };
 }
-async function reconcileMember(member, settings, scope = FULL_SCOPE) {
-  const desired = desiredRolesFor(readLiveState(member), settings);
+async function reconcileMember(member, settings, scope = FULL_SCOPE, activities) {
+  const desired = desiredRolesFor(readLiveState(member, activities), settings);
   const current = [...member.roles.cache.values()].map((r) => ({ id: r.id }));
   const delta = diffRoles(desired, current, managedRolesFor(settings, scope));
   if (delta.add.length === 0 && delta.remove.length === 0) {
@@ -20734,7 +20734,7 @@ function describeRoleFailure(err, action, ids) {
 }
 
 // src/events/bard.events.ts
-async function reconcile(member, scope) {
+async function reconcile(member, scope, activities) {
   if (member === null || member === void 0) return;
   const surface2 = configSurface();
   if (surface2 === void 0) return;
@@ -20746,11 +20746,19 @@ async function reconcile(member, scope) {
     return;
   }
   if (managedRolesFor(settings, scope).size === 0) return;
-  const outcome = await reconcileMember(member, settings, scope);
+  const outcome = await reconcileMember(member, settings, scope, activities);
   if (outcome.failed && outcome.error !== void 0) {
     throw new Error(outcome.error);
   }
 }
+var activitiesOf = (...candidates) => {
+  for (const candidate of candidates) {
+    if (candidate === null || typeof candidate !== "object") continue;
+    const activities = candidate.activities;
+    if (Array.isArray(activities)) return activities;
+  }
+  return void 0;
+};
 var memberOf = (...candidates) => {
   for (const candidate of candidates) {
     if (candidate === null || typeof candidate !== "object") continue;
@@ -20769,7 +20777,7 @@ var bardEvents = [
     event: "presenceUpdate",
     sheddable: true,
     handle: async (...args) => {
-      await reconcile(memberOf(args[1], args[0]), PRESENCE_SCOPE);
+      await reconcile(memberOf(args[1], args[0]), PRESENCE_SCOPE, activitiesOf(args[1], args[0]));
     }
   },
   {
@@ -20799,7 +20807,7 @@ var bardEvents = [
 // src/manifest.generated.ts
 var manifest = {
   "name": "bard",
-  "version": "4.5.6",
+  "version": "4.6.0",
   "description": "Mirror a member's roles to their live presence, voice, games and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",

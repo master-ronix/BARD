@@ -50,8 +50,18 @@ export interface MemberLike {
 export const budget = new RoleBudget(SYSTEM_CLOCK, { capacity: 20, refillPerSecond: 4 });
 
 /** What the member is doing, read off the gateway objects. Never throws on a partial payload. */
-export function readLiveState(member: MemberLike): LiveState {
-  const activities = member.presence?.activities ?? [];
+/**
+ * `activities` is the presence the EVENT carried, when the caller has it.
+ *
+ * `member.presence` is a cache lookup, not the event's payload. Inside a presenceUpdate it can return the
+ * PREVIOUS presence, so the custom status read as empty and BARD decided the member no longer matched — and
+ * removed the vanity role instead of granting it. The audit log showed exactly that: "Removed a role".
+ */
+export function readLiveState(
+  member: MemberLike,
+  activitiesOverride?: readonly ActivityLike[],
+): LiveState {
+  const activities = activitiesOverride ?? member.presence?.activities ?? [];
   const custom = activities.find((a) => a.type === ACTIVITY.CUSTOM);
   const playing = activities.find((a) => a.type === ACTIVITY.PLAYING);
   return {
@@ -92,8 +102,9 @@ export async function reconcileMember(
   member: MemberLike,
   settings: BardSettings,
   scope: AxisScope = FULL_SCOPE,
+  activities?: readonly ActivityLike[],
 ): Promise<ApplyOutcome> {
-  const desired = desiredRolesFor(readLiveState(member), settings);
+  const desired = desiredRolesFor(readLiveState(member, activities), settings);
   const current = [...member.roles.cache.values()].map((r) => ({ id: r.id }));
   // The scope is the safety rail: an event may only remove a role whose fact it actually carried.
   const delta = diffRoles(desired, current, managedRolesFor(settings, scope));
