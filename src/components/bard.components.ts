@@ -135,7 +135,15 @@ export const bardComponents: readonly BardComponentHandler[] = [
       const current = await readSettings(guildId);
       const result = addKeyword(current, invocation.fields?.['word'] ?? '');
       if (!result.ok) return { notice: result.reason };
-      await write(guildId, result.settings);
+      try {
+        await write(guildId, result.settings);
+      } catch (err) {
+        // THE KEYWORD WAS NOT SAVED, SO SAY SO. A failed write used to propagate as a generic module error
+        // while the list still looked as though the word had been added, and the role then failed to match.
+        return {
+          notice: `BARD could not save that keyword: ${err instanceof Error ? err.message : String(err)}`,
+        };
+      }
       return blocks(vanityBlocks(result.settings, { invokerId: invoker }));
     },
   },

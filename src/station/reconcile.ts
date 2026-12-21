@@ -152,7 +152,16 @@ export function managedRolesFor(settings: BardSettings, scope: AxisScope = FULL_
   for (const setting of Object.values(settings.games)) {
     if (setting.roleId !== undefined && inScope(scope, 'games')) managed.add(setting.roleId);
   }
-  if (settings.vanity.roleId !== undefined && inScope(scope, 'vanity')) managed.add(settings.vanity.roleId);
+  // A vanity role with NO keywords is not configured — there is nothing to match against, so BARD must not
+  // treat a member as failing the test and strip the role. An add that silently failed to persist left
+  // exactly that state, and the audit log showed BARD removing the role instead of granting it.
+  if (
+    settings.vanity.roleId !== undefined &&
+    settings.vanity.keywords.length > 0 &&
+    inScope(scope, 'vanity')
+  ) {
+    managed.add(settings.vanity.roleId);
+  }
   return managed;
 }
 

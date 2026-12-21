@@ -20503,7 +20503,9 @@ function managedRolesFor(settings, scope = FULL_SCOPE) {
   for (const setting of Object.values(settings.games)) {
     if (setting.roleId !== void 0 && inScope(scope, "games")) managed.add(setting.roleId);
   }
-  if (settings.vanity.roleId !== void 0 && inScope(scope, "vanity")) managed.add(settings.vanity.roleId);
+  if (settings.vanity.roleId !== void 0 && settings.vanity.keywords.length > 0 && inScope(scope, "vanity")) {
+    managed.add(settings.vanity.roleId);
+  }
   return managed;
 }
 
@@ -20599,7 +20601,13 @@ var bardComponents = [
       const current = await readSettings(guildId);
       const result = addKeyword(current, invocation.fields?.["word"] ?? "");
       if (!result.ok) return { notice: result.reason };
-      await write(guildId, result.settings);
+      try {
+        await write(guildId, result.settings);
+      } catch (err) {
+        return {
+          notice: `BARD could not save that keyword: ${err instanceof Error ? err.message : String(err)}`
+        };
+      }
       return blocks(vanityBlocks(result.settings, { invokerId: invoker }));
     }
   },
@@ -20791,7 +20799,7 @@ var bardEvents = [
 // src/manifest.generated.ts
 var manifest = {
   "name": "bard",
-  "version": "4.5.5",
+  "version": "4.5.6",
   "description": "Mirror a member's roles to their live presence, voice, games and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",

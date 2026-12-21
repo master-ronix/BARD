@@ -54,8 +54,11 @@ describe('what a member should hold', () => {
     let s = base();
     s = setAxisRole(s, 'playing', 'r1');
     s = setGameRole(s, 'minecraft', 'mc1');
-    s = { ...s, vanity: { enabled: true, roleId: 'van1', keywords: [] } };
+    // a vanity role with keywords is managed; with NONE it is not configured at all
+    s = { ...s, vanity: { enabled: true, roleId: 'van1', keywords: ['nova'] } };
     expect([...managedRolesFor(s)].sort()).toEqual(['mc1', 'r1', 'van1']);
+    const noKeywords = { ...s, vanity: { enabled: true, roleId: 'van1', keywords: [] } };
+    expect([...managedRolesFor(noKeywords)].sort()).toEqual(['mc1', 'r1']);
   });
 });
 
