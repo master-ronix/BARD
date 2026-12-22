@@ -1,6 +1,6 @@
 {
   "name": "@quixotic_mnemonics/module-bard",
-  "version": "4.6.0",
+  "version": "4.6.1",
   "description": "Mirrors a member's roles to their live Discord presence, voice state and custom status.",
   "license": "MIT",
   "private": false,
