@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { desiredRolesFor, managedRolesFor, toRoleMapping } from '../src/station/reconcile.js';
+import { PRESENCE_SCOPE, desiredRolesFor, managedRolesFor, toRoleMapping } from '../src/station/reconcile.js';
 import { readLiveState, reconcileMember, type MemberLike } from '../src/services/role-applier.js';
 import { EMPTY_SETTINGS, setAxisRole, setGameRole, toggleAxis, type BardSettings } from '../src/station/settings.js';
 
@@ -119,10 +119,13 @@ describe('applying a delta', () => {
     let s = base();
     s = setAxisRole(s, 'playing', 'r1');
     const { member, calls } = fakeMember(['r1']);
+    // BARD granted it in this process, so BARD may take it back
+    const { recordGrant } = await import('../src/services/grant-ledger.js');
+    recordGrant('g1', member.id, ['r1']);
     // ACTIVITY IS VISIBLE and the member is positively not playing: watching something else. An EMPTY
     // activities array would be indistinguishable from Activity Sharing hiding it, and would remove nothing.
     member.presence = { activities: [{ type: 3, name: 'YouTube' }], status: 'online' };
-    await reconcileMember(member, s);
+    await reconcileMember(member, s, PRESENCE_SCOPE);
     expect(calls.remove).toEqual([['r1']]);
   });
 

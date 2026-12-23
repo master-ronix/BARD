@@ -128,6 +128,14 @@ export async function reconcileMember(
   presenceStatus?: string | null,
 ): Promise<ApplyOutcome> {
   const live = readLiveState(member, activities, presenceStatus);
+  /**
+   * A MEMBER UPDATE IS NOT A PRESENCE.
+   *
+   * `guildMemberAdd` and `guildMemberUpdate` carry no presence — a nickname change arrives with no activities at
+   * all. Removing on that would strip every activity role from anyone who edited their profile. Those events may
+   * GRANT; only a presence or a voice state may take something away.
+   */
+  const removalAllowed = scope !== FULL_SCOPE;
   const desired = desiredRolesFor(live, settings);
   const current = [...member.roles.cache.values()].map((r) => ({ id: r.id }));
   // The scope is the safety rail: an event may only remove a role whose fact it actually carried.
@@ -147,62 +155,20 @@ export async function reconcileMember(
    * A role BARD cannot judge is a role BARD does not remove.
    */
   /**
-   * A STALE STATUS ROLE IS ITS OWN HARM.
+   * ABSENCE IS EVIDENCE. A ROLE THAT NO LONGER REFLECTS ANYTHING IS A LIE ON THE MEMBER'S PROFILE.
    *
-   * The first version of this never removed the vanity role when the status was absent, on the grounds that
-   * Profile Privacy can hide it. That leaves a member advertising the server when they are not — a fake status
-   * role, which is worse than the occasional wrong removal.
+   * An activity role on someone who is offline says they are playing when they are not; a status role says they
+   * advertise the server when they do not. Both are worse than an occasional wrong removal, and the owner is
+   * right that this is the whole point of the feature.
    *
-   * So the vanity role follows the same rule as an activity role: absence counts when the member is DEMONSTRABLY
-   * PRESENT. Offline or unknown, nothing is removed, because then the absence says nothing.
+   * So a role is removed whenever the fact behind it is absent — including for an offline member, whose absence
+   * of activity is simply true.
+   *
+   * The protection against a bad configuration is not a gate here; it is the grant ledger (BARD removes only
+   * what BARD gave), the per-member limit and the per-guild brake.
    */
-  const present =
-    live.presenceStatus !== undefined && live.presenceStatus !== 'offline';
-  if (settings.vanity.roleId !== undefined && live.customStatus.trim() === '' && !present) {
-    managed.delete(settings.vanity.roleId);
-  }
-
-  /**
-   * AN ACTIVITY ROLE IS GRANTED ON EVIDENCE AND NEVER REMOVED ON SILENCE.
-   *
-   * Activity Sharing is a separate setting from Profile Privacy and it can hide Playing, Streaming, Listening
-   * and Watching. Discord's own FAQ: users in the teen age group START with `Friends & Small Servers`, which
-   * means their activity is hidden from any guild over 200 members; the same applies to any adult who chooses
-   * it. Activity can also be hidden per-server, per-connection, and per-game.
-   *
-   * An empty `activities` array is therefore indistinguishable from a member who is simply not playing. BARD
-   * grants on positive evidence and stops removing on silence: the four activity roles are dropped from the
-   * managed set when nothing is visible.
-   *
-   * VOICE IS THE ONE AXIS WHERE ABSENCE IS CERTAIN. A voice state is delivered to every guild member without a
-   * privacy control, so leaving a channel really is leaving it, and the voice role is still removed.
-   */
-  /**
-   * AN OFFLINE MEMBER'S EMPTY ACTIVITY IS NOT EVIDENCE.
-   *
-   * `status` and `activities` are different fields. A member who closes Discord has no activities because they
-   * are disconnected — not because they stopped playing — and stripping on that is how a role bot punishes
-   * people for logging off. Activity is only treated as absent when the member is demonstrably PRESENT with
-   * nothing showing.
-   */
-  /**
-   * UNKNOWN UNLESS THE MEMBER IS DEMONSTRABLY PRESENT.
-   *
-   * `status` absent or `offline` means BARD cannot see this member at all, so an empty activity list says
-   * nothing about whether they are playing. Present — online, idle or dnd — with nothing showing IS evidence:
-   * they are here, and Discord is showing BARD nothing.
-   *
-   * The residual risk is Activity Sharing, which can hide a present member's activity. That is stated in the
-   * commit and in the docs; the alternative is never removing an activity role at all.
-   */
-  if (!present) {
-    for (const [id, setting] of Object.entries(settings.axes)) {
-      const axis = AXES.find((a) => a.id === id);
-      if (axis?.kind === 'activity' && setting.roleId !== undefined) managed.delete(setting.roleId);
-    }
-    for (const setting of Object.values(settings.games)) {
-      if (setting.roleId !== undefined) managed.delete(setting.roleId);
-    }
+  if (!removalAllowed) {
+    for (const roleId of [...managed]) managed.delete(roleId);
   }
   const delta = diffRoles(desired, current, managed);
 
