@@ -20742,10 +20742,10 @@ async function reconcileMember(member, settings, scope = FULL_SCOPE, activities,
   const desired = desiredRolesFor(live, settings);
   const current = [...member.roles.cache.values()].map((r) => ({ id: r.id }));
   const managed = managedRolesFor(settings, scope);
-  if (settings.vanity.roleId !== void 0 && live.customStatus.trim() === "") {
+  const present = live.presenceStatus !== void 0 && live.presenceStatus !== "offline";
+  if (settings.vanity.roleId !== void 0 && live.customStatus.trim() === "" && !present) {
     managed.delete(settings.vanity.roleId);
   }
-  const present = live.presenceStatus !== void 0 && live.presenceStatus !== "offline";
   if (!present) {
     for (const [id, setting] of Object.entries(settings.axes)) {
       const axis = AXES.find((a) => a.id === id);
@@ -20909,7 +20909,7 @@ var bardEvents = [
 // src/manifest.generated.ts
 var manifest = {
   "name": "bard",
-  "version": "5.3.0",
+  "version": "5.4.0",
   "description": "Mirror a member's roles to their live presence, voice, games and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",

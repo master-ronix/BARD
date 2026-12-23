@@ -355,3 +355,42 @@ describe('status and activities are different fields', () => {
     ]);
   });
 });
+
+describe('a status role that is no longer earned is removed', () => {
+  const run = async (presence: { activities: unknown[]; status?: string }) => {
+    const { reconcileMember } = await import('../src/services/role-applier.js');
+    const { recordGrant, clearLedger } = await import('../src/services/grant-ledger.js');
+    clearLedger();
+    recordGrant('g1', 'u1', ['role-dragons']);
+    const removed: string[][] = [];
+    const member = {
+      id: 'u1', user: { bot: false }, guild: { id: 'g1' },
+      roles: {
+        cache: new Map([['role-dragons', { id: 'role-dragons' }]]),
+        add: async () => undefined,
+        remove: async (ids: readonly string[]) => { removed.push([...ids]); },
+      },
+      presence,
+    } as never;
+    await reconcileMember(
+      member,
+      { ...EMPTY_SETTINGS, vanity: { enabled: true, roleId: 'role-dragons', keywords: ['bangwing in'] } } as never,
+      FULL_SCOPE,
+    );
+    return removed;
+  };
+
+  test('PRESENT with no matching status: removed — no fake status roles', async () => {
+    expect(await run({ activities: [], status: 'online' })).toEqual([['role-dragons']]);
+  });
+
+  test('PRESENT with a status that does not match: removed', async () => {
+    expect(
+      await run({ activities: [{ type: 4, state: 'something else' }], status: 'online' }),
+    ).toEqual([['role-dragons']]);
+  });
+
+  test('OFFLINE: kept, because absence says nothing about them', async () => {
+    expect(await run({ activities: [], status: 'offline' })).toEqual([]);
+  });
+});

@@ -146,7 +146,19 @@ export async function reconcileMember(
    *
    * A role BARD cannot judge is a role BARD does not remove.
    */
-  if (settings.vanity.roleId !== undefined && live.customStatus.trim() === '') {
+  /**
+   * A STALE STATUS ROLE IS ITS OWN HARM.
+   *
+   * The first version of this never removed the vanity role when the status was absent, on the grounds that
+   * Profile Privacy can hide it. That leaves a member advertising the server when they are not — a fake status
+   * role, which is worse than the occasional wrong removal.
+   *
+   * So the vanity role follows the same rule as an activity role: absence counts when the member is DEMONSTRABLY
+   * PRESENT. Offline or unknown, nothing is removed, because then the absence says nothing.
+   */
+  const present =
+    live.presenceStatus !== undefined && live.presenceStatus !== 'offline';
+  if (settings.vanity.roleId !== undefined && live.customStatus.trim() === '' && !present) {
     managed.delete(settings.vanity.roleId);
   }
 
@@ -183,7 +195,6 @@ export async function reconcileMember(
    * The residual risk is Activity Sharing, which can hide a present member's activity. That is stated in the
    * commit and in the docs; the alternative is never removing an activity role at all.
    */
-  const present = live.presenceStatus !== undefined && live.presenceStatus !== 'offline';
   if (!present) {
     for (const [id, setting] of Object.entries(settings.axes)) {
       const axis = AXES.find((a) => a.id === id);
