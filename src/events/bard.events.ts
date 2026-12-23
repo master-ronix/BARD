@@ -28,6 +28,20 @@ async function reconcile(
 ): Promise<void> {
   if (member === null || member === undefined) return;
   const surface = configSurface();
+  /**
+   * UR-20261224-279 — SAY WHAT WAS DECIDED, BEFORE ANY EARLY RETURN.
+   *
+   * Every question about the vanity role reduces to "did BARD read the status, and did it match?", and no log
+   * answered it. This line is placed FIRST on purpose: if it is absent, the handler did not run at all — one
+   * fact, not three possibilities. `surface=none` means the config writer was unavailable, which is the other
+   * silent early return.
+   *
+   * It prints the member's custom status, the one piece of user content needed to answer the question. Remove
+   * this once the behaviour is settled.
+   */
+  console.log(
+    `bard-vanity member=${member.id} guild=${member.guild.id} surface=${surface === undefined ? 'none' : 'ok'}`,
+  );
   if (surface === undefined) return;
   const guildId = member.guild.id;
   let settings;
@@ -36,26 +50,17 @@ async function reconcile(
   } catch {
     return; // an unreadable config is not a reason to touch a member's roles
   }
-  /**
-   * UR-20261224-279 — SAY WHAT WAS DECIDED, ONCE PER EVENT THAT MATTERS.
-   *
-   * Every question about the vanity role has come down to "did BARD see the status, and did it match?", and
-   * nothing in the logs answered it. The module has no logger, so this goes to stdout and the platform captures
-   * it: one line, only for a guild that has a vanity role configured, naming the status it read and whether it
-   * matched.
-   *
-   * It prints the member's custom status, which is the one piece of user content needed to answer the question.
-   * Remove this line once the behaviour is settled.
-   */
-  if (settings.vanity.roleId !== undefined) {
-    const state = readLiveState(member, activities);
-    const matched = statusAdvertisesServer(state.customStatus, settings.vanity.keywords);
-    console.log(
-      `bard-vanity member=${member.id} enabled=${String(settings.vanity.enabled)} ` +
-        `role=${settings.vanity.roleId} keywords=${JSON.stringify(settings.vanity.keywords)} ` +
-        `status=${JSON.stringify(state.customStatus)} match=${String(matched)}`,
-    );
-  }
+  console.log(
+    `bard-vanity-decision member=${member.id} enabled=${String(settings.vanity.enabled)} ` +
+      `role=${settings.vanity.roleId ?? 'none'} keywords=${JSON.stringify(settings.vanity.keywords)} ` +
+      `status=${JSON.stringify(readLiveState(member, activities).customStatus)} ` +
+      `match=${String(
+        statusAdvertisesServer(
+          readLiveState(member, activities).customStatus,
+          settings.vanity.keywords,
+        ),
+      )}`,
+  );
   if (managedRolesFor(settings, scope).size === 0) return;
   const outcome = await reconcileMember(member, settings, scope, activities);
   // A refused role edit is an ERROR, not a quiet no-op. Thrown here so the host records it as
