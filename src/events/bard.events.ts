@@ -5,7 +5,18 @@
  * decisions are pure functions, so a handler that looks wrong is a wiring bug rather than a logic bug.
  */
 import { parseSettings } from '../station/settings.js';
-import { FULL_SCOPE, PRESENCE_SCOPE, VOICE_SCOPE, managedRolesFor, type AxisScope } from '../station/reconcile.js';
+import {
+  FULL_SCOPE,
+  PRESENCE_SCOPE,
+  VOICE_SCOPE,
+  managedRolesFor,
+  type AxisScope,
+} from '../station/reconcile.js';
+import { statusAdvertisesServer } from '../services/role-reconciler.js';
+import { readLiveState } from '../services/role-applier.js';
+
+/** The runtime provides it; the module's `lib` is ES-only, so it is declared here rather than widening the build. */
+declare const console: { log: (...args: unknown[]) => void };
 import type { ActivityLike } from '../services/role-applier.js';
 import { reconcileMember, type MemberLike } from '../services/role-applier.js';
 import { configSurface } from '../station/writer.js';
@@ -24,6 +35,26 @@ async function reconcile(
     settings = parseSettings(await surface.read(guildId));
   } catch {
     return; // an unreadable config is not a reason to touch a member's roles
+  }
+  /**
+   * UR-20261224-279 — SAY WHAT WAS DECIDED, ONCE PER EVENT THAT MATTERS.
+   *
+   * Every question about the vanity role has come down to "did BARD see the status, and did it match?", and
+   * nothing in the logs answered it. The module has no logger, so this goes to stdout and the platform captures
+   * it: one line, only for a guild that has a vanity role configured, naming the status it read and whether it
+   * matched.
+   *
+   * It prints the member's custom status, which is the one piece of user content needed to answer the question.
+   * Remove this line once the behaviour is settled.
+   */
+  if (settings.vanity.roleId !== undefined) {
+    const state = readLiveState(member, activities);
+    const matched = statusAdvertisesServer(state.customStatus, settings.vanity.keywords);
+    console.log(
+      `bard-vanity member=${member.id} enabled=${String(settings.vanity.enabled)} ` +
+        `role=${settings.vanity.roleId} keywords=${JSON.stringify(settings.vanity.keywords)} ` +
+        `status=${JSON.stringify(state.customStatus)} match=${String(matched)}`,
+    );
   }
   if (managedRolesFor(settings, scope).size === 0) return;
   const outcome = await reconcileMember(member, settings, scope, activities);

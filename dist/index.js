@@ -20807,6 +20807,13 @@ async function reconcile(member, scope, activities) {
   } catch {
     return;
   }
+  if (settings.vanity.roleId !== void 0) {
+    const state = readLiveState(member, activities);
+    const matched = statusAdvertisesServer(state.customStatus, settings.vanity.keywords);
+    console.log(
+      `bard-vanity member=${member.id} enabled=${String(settings.vanity.enabled)} role=${settings.vanity.roleId} keywords=${JSON.stringify(settings.vanity.keywords)} status=${JSON.stringify(state.customStatus)} match=${String(matched)}`
+    );
+  }
   if (managedRolesFor(settings, scope).size === 0) return;
   const outcome = await reconcileMember(member, settings, scope, activities);
   if (outcome.failed && outcome.error !== void 0) {
@@ -20866,7 +20873,7 @@ var bardEvents = [
 // src/manifest.generated.ts
 var manifest = {
   "name": "bard",
-  "version": "5.0.1",
+  "version": "5.0.2",
   "description": "Mirror a member's roles to their live presence, voice, games and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",
