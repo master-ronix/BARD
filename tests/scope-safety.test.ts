@@ -129,15 +129,38 @@ describe('BARD can only ever touch a role it owns', () => {
     expect([...managedRolesFor(corrupted, FULL_SCOPE)]).toEqual(['role-invc']);
   });
 
-  test('a pass that would remove more than three roles removes none', async () => {
+  test('a role BARD never granted is never removed, whatever the config says', async () => {
     const { reconcileMember } = await import('../src/services/role-applier.js');
     const removed: string[][] = [];
     const member = {
       id: 'u1', user: { bot: false }, guild: { id: 'g1' },
+      // the member already holds these — a reaction role, a level, a staff role
       roles: {
-        cache: new Map(['a', 'b', 'c', 'd', 'e'].map((id) => [id, { id }])),
+        cache: new Map(['role-artist', 'role-level1'].map((id) => [id, { id }])),
         add: async () => undefined,
         remove: async (ids: readonly string[]) => { removed.push([...ids]); },
+      },
+      presence: { activities: [] },
+    } as never;
+    const s = { ...EMPTY_SETTINGS, axes: { inVc: { enabled: true, roleId: 'role-artist' }, playing: { enabled: true, roleId: 'role-level1' } } } as never;
+    const outcome = await reconcileMember(member, s, FULL_SCOPE);
+    // configured, in the managed set, and NOT removed — because BARD did not give them
+    expect(removed).toEqual([]);
+    expect(outcome.removed).toEqual([]);
+  });
+
+  test('a pass that would remove more than three roles BARD granted removes none', async () => {
+    const { reconcileMember } = await import('../src/services/role-applier.js');
+    const { recordGrant } = await import('../src/services/grant-ledger.js');
+    const removed: string[][] = [];
+    const ids = ['a', 'b', 'c', 'd', 'e'];
+    recordGrant('g1', 'u1', ids);
+    const member = {
+      id: 'u1', user: { bot: false }, guild: { id: 'g1' },
+      roles: {
+        cache: new Map(ids.map((id) => [id, { id }])),
+        add: async () => undefined,
+        remove: async (list: readonly string[]) => { removed.push([...list]); },
       },
       presence: { activities: [] },
     } as never;
@@ -146,5 +169,36 @@ describe('BARD can only ever touch a role it owns', () => {
     expect(removed).toEqual([]);
     expect(outcome.failed).toBe(true);
     expect(outcome.error).toContain('refused to remove');
+  });
+});
+
+describe('a bad configuration cannot bleed across a server', () => {
+  test('the guild brake stops removals after twenty-five in a minute', async () => {
+    const { noteGuildRemoval, clearGuildRemovals, guildRemovalsInWindow } = await import(
+      '../src/services/grant-ledger.js'
+    );
+    clearGuildRemovals();
+    const now = 1_000_000;
+    for (let i = 0; i < 25; i += 1) expect(noteGuildRemoval('g1', now)).toBe(true);
+    // the twenty-sixth inside the same minute is refused
+    expect(noteGuildRemoval('g1', now)).toBe(false);
+    expect(guildRemovalsInWindow('g1', now)).toBe(25);
+    // the window rolls forward and it recovers on its own
+    expect(noteGuildRemoval('g1', now + 61_000)).toBe(true);
+  });
+
+  test('a grant is what makes a role removable, and only for that member', async () => {
+    const { recordGrant, mayRemove, recordRemoval, clearLedger } = await import(
+      '../src/services/grant-ledger.js'
+    );
+    clearLedger();
+    recordGrant('g1', 'u1', ['r1']);
+    expect(mayRemove('g1', 'u1', 'r1')).toBe(true);
+    // another member's role is not BARD's to take
+    expect(mayRemove('g1', 'u2', 'r1')).toBe(false);
+    // another guild's is not either
+    expect(mayRemove('g2', 'u1', 'r1')).toBe(false);
+    recordRemoval('g1', 'u1', ['r1']);
+    expect(mayRemove('g1', 'u1', 'r1')).toBe(false);
   });
 });
