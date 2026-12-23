@@ -8,7 +8,7 @@
  * Keeping the conversion here means the reconciler keeps its own tests unchanged, and the settings shape can
  * grow without rewriting rules that are already proven.
  */
-import { GAMES, gameFor } from './axes.js';
+import { AXES, BOT_AXES, GAMES, gameFor } from './axes.js';
 import type { BardSettings } from './settings.js';
 import {
   desiredRoleIds,
@@ -140,21 +140,35 @@ const inScope = (scope: AxisScope, id: string): boolean => scope.has('*') || sco
  * The scope is what stops an event from removing a role whose fact it did not carry.
  */
 export function managedRolesFor(settings: BardSettings, scope: AxisScope = FULL_SCOPE): Set<string> {
+  /**
+   * ONLY A KNOWN AXIS CAN BE MANAGED.
+   *
+   * This iterated every key in the stored object. Anything else that ended up under `axes` — a key written by an
+   * older shape, a hand-edited config, a merge that copied another module's data — became a role BARD believed it
+   * owned, and it removed it from every member. The audit log shows twenty-five roles taken off one member in a
+   * single edit: artist, reader, Ambassador, LEVEL I, US, IN, photographer. None of those is a BARD role.
+   *
+   * The catalogue is now the whitelist. A stored key that names no axis is ignored, whatever is in it.
+   */
+  const known = new Set<string>([
+    ...AXES.map((axis) => axis.id),
+    ...BOT_AXES.map((axis) => `bot${axis.id.charAt(0).toUpperCase()}${axis.id.slice(1)}`),
+    ...GAMES.map((game) => game.id),
+    'vanity',
+  ]);
   const managed = new Set<string>();
   for (const [id, setting] of Object.entries(settings.axes)) {
-    if (setting.roleId !== undefined && inScope(scope, id)) managed.add(setting.roleId);
+    if (known.has(id) && setting.roleId !== undefined && inScope(scope, id)) managed.add(setting.roleId);
   }
   for (const [id, setting] of Object.entries(settings.botAxes)) {
-    if (setting.roleId !== undefined && inScope(scope, `bot${id.charAt(0).toUpperCase()}${id.slice(1)}`)) {
-      managed.add(setting.roleId);
-    }
+    const key = `bot${id.charAt(0).toUpperCase()}${id.slice(1)}`;
+    if (known.has(key) && setting.roleId !== undefined && inScope(scope, key)) managed.add(setting.roleId);
   }
-  for (const setting of Object.values(settings.games)) {
-    if (setting.roleId !== undefined && inScope(scope, 'games')) managed.add(setting.roleId);
+  for (const [id, setting] of Object.entries(settings.games)) {
+    if (known.has(id) && setting.roleId !== undefined && inScope(scope, 'games')) managed.add(setting.roleId);
   }
   // A vanity role with NO keywords is not configured — there is nothing to match against, so BARD must not
-  // treat a member as failing the test and strip the role. An add that silently failed to persist left
-  // exactly that state, and the audit log showed BARD removing the role instead of granting it.
+  // treat a member as failing the test and strip the role.
   if (
     settings.vanity.roleId !== undefined &&
     settings.vanity.keywords.length > 0 &&

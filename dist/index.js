@@ -20491,17 +20491,22 @@ var VOICE_SCOPE = /* @__PURE__ */ new Set(["inVc", "botInVc"]);
 var axisIsLive = (setting) => setting?.enabled === true && setting?.roleId !== void 0;
 var inScope = (scope, id) => scope.has("*") || scope.has(id);
 function managedRolesFor(settings, scope = FULL_SCOPE) {
+  const known = /* @__PURE__ */ new Set([
+    ...AXES.map((axis) => axis.id),
+    ...BOT_AXES.map((axis) => `bot${axis.id.charAt(0).toUpperCase()}${axis.id.slice(1)}`),
+    ...GAMES.map((game) => game.id),
+    "vanity"
+  ]);
   const managed = /* @__PURE__ */ new Set();
   for (const [id, setting] of Object.entries(settings.axes)) {
-    if (setting.roleId !== void 0 && inScope(scope, id)) managed.add(setting.roleId);
+    if (known.has(id) && setting.roleId !== void 0 && inScope(scope, id)) managed.add(setting.roleId);
   }
   for (const [id, setting] of Object.entries(settings.botAxes)) {
-    if (setting.roleId !== void 0 && inScope(scope, `bot${id.charAt(0).toUpperCase()}${id.slice(1)}`)) {
-      managed.add(setting.roleId);
-    }
+    const key = `bot${id.charAt(0).toUpperCase()}${id.slice(1)}`;
+    if (known.has(key) && setting.roleId !== void 0 && inScope(scope, key)) managed.add(setting.roleId);
   }
-  for (const setting of Object.values(settings.games)) {
-    if (setting.roleId !== void 0 && inScope(scope, "games")) managed.add(setting.roleId);
+  for (const [id, setting] of Object.entries(settings.games)) {
+    if (known.has(id) && setting.roleId !== void 0 && inScope(scope, "games")) managed.add(setting.roleId);
   }
   if (settings.vanity.roleId !== void 0 && settings.vanity.keywords.length > 0 && inScope(scope, "vanity")) {
     managed.add(settings.vanity.roleId);
@@ -20682,7 +20687,7 @@ var ACTIVITY = { PLAYING: 0, STREAMING: 1, LISTENING: 2, WATCHING: 3, CUSTOM: 4 
 var budget = new RoleBudget(SYSTEM_CLOCK, { capacity: 20, refillPerSecond: 4 });
 function readLiveState(member, activitiesOverride) {
   const activities = activitiesOverride ?? member.presence?.activities ?? [];
-  const custom2 = activities.find((a) => a.type === ACTIVITY.CUSTOM);
+  const custom2 = activities.find((a) => a.type === ACTIVITY.CUSTOM) ?? activities.find((a) => typeof a.state === "string" && a.state.trim() !== "");
   const playing = activities.find((a) => a.type === ACTIVITY.PLAYING);
   return {
     isBot: member.user.bot,
@@ -20701,6 +20706,15 @@ async function reconcileMember(member, settings, scope = FULL_SCOPE, activities)
   const delta = diffRoles(desired, current, managedRolesFor(settings, scope));
   if (delta.add.length === 0 && delta.remove.length === 0) {
     return { added: [], removed: [], failed: false };
+  }
+  const REMOVAL_LIMIT = 3;
+  if (delta.remove.length > REMOVAL_LIMIT) {
+    return {
+      added: [],
+      removed: [],
+      failed: true,
+      error: `refused to remove ${delta.remove.length} roles at once (limit ${REMOVAL_LIMIT}) \u2014 that is a configuration fault, not a reconciliation. Check the stored axes for role ids BARD does not own.`
+    };
   }
   let failed = false;
   let error62;
@@ -20807,7 +20821,7 @@ var bardEvents = [
 // src/manifest.generated.ts
 var manifest = {
   "name": "bard",
-  "version": "4.6.2",
+  "version": "4.7.0",
   "description": "Mirror a member's roles to their live presence, voice, games and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",

@@ -109,3 +109,42 @@ describe('a refused role edit is reported, not swallowed', () => {
     expect(outcome.error).toContain('highest role');
   });
 });
+
+describe('BARD can only ever touch a role it owns', () => {
+  /**
+   * The audit log showed twenty-five roles removed from one member in a single edit — artist, reader,
+   * Ambassador, LEVEL I, US, IN, photographer. None is a BARD role. Whatever put those ids in the stored
+   * config, the code must not be able to act on them.
+   */
+  test('a stored key that names no axis is ignored', () => {
+    const corrupted = {
+      ...EMPTY_SETTINGS,
+      axes: {
+        inVc: { enabled: true, roleId: 'role-invc' },
+        artist: { enabled: true, roleId: 'role-artist' },
+        Ambassador: { enabled: true, roleId: 'role-amb' },
+        'LEVEL I': { enabled: true, roleId: 'role-level1' },
+      },
+    } as never;
+    expect([...managedRolesFor(corrupted, FULL_SCOPE)]).toEqual(['role-invc']);
+  });
+
+  test('a pass that would remove more than three roles removes none', async () => {
+    const { reconcileMember } = await import('../src/services/role-applier.js');
+    const removed: string[][] = [];
+    const member = {
+      id: 'u1', user: { bot: false }, guild: { id: 'g1' },
+      roles: {
+        cache: new Map(['a', 'b', 'c', 'd', 'e'].map((id) => [id, { id }])),
+        add: async () => undefined,
+        remove: async (ids: readonly string[]) => { removed.push([...ids]); },
+      },
+      presence: { activities: [] },
+    } as never;
+    const s = { ...EMPTY_SETTINGS, axes: { inVc: { enabled: true, roleId: 'a' }, playing: { enabled: true, roleId: 'b' }, streaming: { enabled: true, roleId: 'c' }, watching: { enabled: true, roleId: 'd' }, listening: { enabled: true, roleId: 'e' } } } as never;
+    const outcome = await reconcileMember(member, s, FULL_SCOPE);
+    expect(removed).toEqual([]);
+    expect(outcome.failed).toBe(true);
+    expect(outcome.error).toContain('refused to remove');
+  });
+});

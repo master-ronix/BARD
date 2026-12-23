@@ -62,7 +62,17 @@ export function readLiveState(
   activitiesOverride?: readonly ActivityLike[],
 ): LiveState {
   const activities = activitiesOverride ?? member.presence?.activities ?? [];
-  const custom = activities.find((a) => a.type === ACTIVITY.CUSTOM);
+  /**
+   * A CUSTOM STATUS, HOWEVER IT ARRIVED.
+   *
+   * The canonical shape is type 4 with the text in `state`. A payload that has been through a serialiser may
+   * carry the text without the type, or with a type this build does not know — and then the status read as
+   * empty and the vanity keyword never matched, which is the owner's report. Any activity carrying a non-empty
+   * `state` is treated as a custom status; nothing else uses that field.
+   */
+  const custom =
+    activities.find((a) => a.type === ACTIVITY.CUSTOM) ??
+    activities.find((a) => typeof a.state === 'string' && a.state.trim() !== '');
   const playing = activities.find((a) => a.type === ACTIVITY.PLAYING);
   return {
     isBot: member.user.bot,
@@ -111,6 +121,27 @@ export async function reconcileMember(
 
   if (delta.add.length === 0 && delta.remove.length === 0) {
     return { added: [], removed: [], failed: false };
+  }
+
+  /**
+   * UR-20261224-277 — A CIRCUIT BREAKER ON REMOVAL.
+   *
+   * BARD grants at most one status role per axis, so a legitimate pass removes a handful at most. Twenty-five
+   * in one edit is not a reconciliation, it is a fault — and by the time it has run, the member's roles are
+   * gone. Above the limit nothing is removed and the pass is reported instead.
+   *
+   * A missing role is a nuisance the next event repairs. A wrongly removed one is damage.
+   */
+  const REMOVAL_LIMIT = 3;
+  if (delta.remove.length > REMOVAL_LIMIT) {
+    return {
+      added: [],
+      removed: [],
+      failed: true,
+      error:
+        `refused to remove ${delta.remove.length} roles at once (limit ${REMOVAL_LIMIT}) — ` +
+        'that is a configuration fault, not a reconciliation. Check the stored axes for role ids BARD does not own.',
+    };
   }
 
   let failed = false;
