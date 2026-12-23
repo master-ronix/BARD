@@ -121,10 +121,29 @@ export async function reconcileMember(
   scope: AxisScope = FULL_SCOPE,
   activities?: readonly ActivityLike[],
 ): Promise<ApplyOutcome> {
-  const desired = desiredRolesFor(readLiveState(member, activities), settings);
+  const live = readLiveState(member, activities);
+  const desired = desiredRolesFor(live, settings);
   const current = [...member.roles.cache.values()].map((r) => ({ id: r.id }));
   // The scope is the safety rail: an event may only remove a role whose fact it actually carried.
-  const delta = diffRoles(desired, current, managedRolesFor(settings, scope));
+  const managed = managedRolesFor(settings, scope);
+  /**
+   * A HIDDEN CUSTOM STATUS IS UNKNOWN, NOT ABSENT.
+   *
+   * Discord, 17 September 2026: if a member's Profile Privacy Setting is `Friends Only`, or
+   * `Friends & Small Servers Only` in a guild with more than 200 members, their custom status — the activity
+   * object with `type` 4 — is OMITTED from the `activities` field of Presence Update events sent to that guild.
+   * It applies to every bot and app, and the other activity types are unaffected.
+   *
+   * So an empty custom status no longer means "this member is not repping the server". It may mean the member
+   * made their profile private, and treating that as a failure strips the role from someone who did nothing
+   * wrong. Discord's own guidance is to treat a missing type 4 as UNKNOWN.
+   *
+   * A role BARD cannot judge is a role BARD does not remove.
+   */
+  if (settings.vanity.roleId !== undefined && live.customStatus.trim() === '') {
+    managed.delete(settings.vanity.roleId);
+  }
+  const delta = diffRoles(desired, current, managed);
 
   if (delta.add.length === 0 && delta.remove.length === 0) {
     return { added: [], removed: [], failed: false };

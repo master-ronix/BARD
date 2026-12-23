@@ -20737,9 +20737,14 @@ function readLiveState(member, activitiesOverride) {
   };
 }
 async function reconcileMember(member, settings, scope = FULL_SCOPE, activities) {
-  const desired = desiredRolesFor(readLiveState(member, activities), settings);
+  const live = readLiveState(member, activities);
+  const desired = desiredRolesFor(live, settings);
   const current = [...member.roles.cache.values()].map((r) => ({ id: r.id }));
-  const delta = diffRoles(desired, current, managedRolesFor(settings, scope));
+  const managed = managedRolesFor(settings, scope);
+  if (settings.vanity.roleId !== void 0 && live.customStatus.trim() === "") {
+    managed.delete(settings.vanity.roleId);
+  }
+  const delta = diffRoles(desired, current, managed);
   if (delta.add.length === 0 && delta.remove.length === 0) {
     return { added: [], removed: [], failed: false };
   }
@@ -20877,7 +20882,7 @@ var bardEvents = [
 // src/manifest.generated.ts
 var manifest = {
   "name": "bard",
-  "version": "5.0.3",
+  "version": "5.1.0",
   "description": "Mirror a member's roles to their live presence, voice, games and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",

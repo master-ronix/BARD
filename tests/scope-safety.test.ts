@@ -202,3 +202,57 @@ describe('a bad configuration cannot bleed across a server', () => {
     expect(mayRemove('g1', 'u1', 'r1')).toBe(false);
   });
 });
+
+describe('a hidden custom status is unknown, not absent', () => {
+  /**
+   * Discord, 17 September 2026: a member whose Profile Privacy Setting is `Friends Only`, or
+   * `Friends & Small Servers Only` in a guild over 200 members, has their custom status (activity type 4)
+   * OMITTED from Presence Update events. Treating that as "not repping" strips the role from someone who did
+   * nothing wrong.
+   */
+  test('the vanity role is not removed when no custom status is visible', async () => {
+    const { reconcileMember } = await import('../src/services/role-applier.js');
+    const { recordGrant } = await import('../src/services/grant-ledger.js');
+    const removed: string[][] = [];
+    recordGrant('g1', 'u1', ['role-dragons']);
+    const member = {
+      id: 'u1', user: { bot: false }, guild: { id: 'g1' },
+      roles: {
+        cache: new Map([['role-dragons', { id: 'role-dragons' }]]),
+        add: async () => undefined,
+        remove: async (ids: readonly string[]) => { removed.push([...ids]); },
+      },
+      presence: { activities: [] }, // no type 4 — hidden by privacy, or genuinely cleared
+    } as never;
+    const s = {
+      ...EMPTY_SETTINGS,
+      vanity: { enabled: true, roleId: 'role-dragons', keywords: ['bangwing in'] },
+    } as never;
+    const outcome = await reconcileMember(member, s, FULL_SCOPE);
+    expect(removed).toEqual([]);
+    expect(outcome.removed).toEqual([]);
+  });
+
+  test('a status that is visible but does not match still removes it', async () => {
+    const { reconcileMember } = await import('../src/services/role-applier.js');
+    const { recordGrant } = await import('../src/services/grant-ledger.js');
+    const removed: string[][] = [];
+    recordGrant('g2', 'u2', ['role-dragons']);
+    const member = {
+      id: 'u2', user: { bot: false }, guild: { id: 'g2' },
+      roles: {
+        cache: new Map([['role-dragons', { id: 'role-dragons' }]]),
+        add: async () => undefined,
+        remove: async (ids: readonly string[]) => { removed.push([...ids]); },
+      },
+      presence: { activities: [{ type: 4, state: 'something else entirely' }] },
+    } as never;
+    const s = {
+      ...EMPTY_SETTINGS,
+      vanity: { enabled: true, roleId: 'role-dragons', keywords: ['bangwing in'] },
+    } as never;
+    const outcome = await reconcileMember(member, s, FULL_SCOPE);
+    expect(removed).toEqual([['role-dragons']]);
+    expect(outcome.removed).toEqual(['role-dragons']);
+  });
+});
