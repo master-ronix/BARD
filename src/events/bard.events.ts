@@ -88,7 +88,6 @@ export const bardEvents: readonly ModuleEventHandler[] = [
   {
     // The newest presence wins: `presenceUpdate` gives old and new, and the new is the truth.
     event: 'presenceUpdate',
-    sheddable: true,
     handle: async (...args) => {
       // A presence carries activities and a custom status. It carries NO voice state, so it may not
       // decide the voice role — doing that stripped the voice role from every member on every change.
@@ -97,7 +96,6 @@ export const bardEvents: readonly ModuleEventHandler[] = [
   },
   {
     event: 'voiceStateUpdate',
-    sheddable: true,
     handle: async (...args) => {
       // A voice state carries no activities, so it may not decide an activity role.
       await reconcile(memberOf(args[1], args[0]), VOICE_SCOPE);
@@ -105,7 +103,6 @@ export const bardEvents: readonly ModuleEventHandler[] = [
   },
   {
     event: 'guildMemberUpdate',
-    sheddable: true,
     handle: async (...args) => {
       await reconcile(memberOf(args[1], args[0]), FULL_SCOPE);
     },

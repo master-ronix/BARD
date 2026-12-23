@@ -20837,21 +20837,18 @@ var bardEvents = [
   {
     // The newest presence wins: `presenceUpdate` gives old and new, and the new is the truth.
     event: "presenceUpdate",
-    sheddable: true,
     handle: async (...args) => {
       await reconcile(memberOf(args[1], args[0]), PRESENCE_SCOPE, activitiesOf(args[1], args[0]));
     }
   },
   {
     event: "voiceStateUpdate",
-    sheddable: true,
     handle: async (...args) => {
       await reconcile(memberOf(args[1], args[0]), VOICE_SCOPE);
     }
   },
   {
     event: "guildMemberUpdate",
-    sheddable: true,
     handle: async (...args) => {
       await reconcile(memberOf(args[1], args[0]), FULL_SCOPE);
     }
@@ -20869,7 +20866,7 @@ var bardEvents = [
 // src/manifest.generated.ts
 var manifest = {
   "name": "bard",
-  "version": "5.0.0",
+  "version": "5.0.1",
   "description": "Mirror a member's roles to their live presence, voice, games and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",
