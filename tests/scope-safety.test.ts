@@ -162,7 +162,8 @@ describe('BARD can only ever touch a role it owns', () => {
         add: async () => undefined,
         remove: async (list: readonly string[]) => { removed.push([...list]); },
       },
-      presence: { activities: [] },
+      // activities are VISIBLE and only one is earned, so four are positively not held
+      presence: { activities: [{ type: 0, name: 'SomeGame' }] },
     } as never;
     const s = { ...EMPTY_SETTINGS, axes: { inVc: { enabled: true, roleId: 'a' }, playing: { enabled: true, roleId: 'b' }, streaming: { enabled: true, roleId: 'c' }, watching: { enabled: true, roleId: 'd' }, listening: { enabled: true, roleId: 'e' } } } as never;
     const outcome = await reconcileMember(member, s, FULL_SCOPE);
@@ -254,5 +255,57 @@ describe('a hidden custom status is unknown, not absent', () => {
     const outcome = await reconcileMember(member, s, FULL_SCOPE);
     expect(removed).toEqual([['role-dragons']]);
     expect(outcome.removed).toEqual(['role-dragons']);
+  });
+});
+
+describe('each axis is trusted as far as its data can be trusted', () => {
+  const memberWith = (held: string[], activities: unknown[], channel: string | null) => {
+    const removed: string[][] = [];
+    const added: string[][] = [];
+    return {
+      removed,
+      added,
+      member: {
+        id: 'u1', user: { bot: false }, guild: { id: 'g1' },
+        roles: {
+          cache: new Map(held.map((id) => [id, { id }])),
+          add: async (ids: readonly string[]) => { added.push([...ids]); },
+          remove: async (ids: readonly string[]) => { removed.push([...ids]); },
+        },
+        presence: { activities },
+        voice: { channelId: channel },
+      } as never,
+    };
+  };
+
+  test('VOICE: leaving the channel removes the voice role — absence is certain', async () => {
+    const { reconcileMember } = await import('../src/services/role-applier.js');
+    const { recordGrant, clearLedger } = await import('../src/services/grant-ledger.js');
+    clearLedger();
+    recordGrant('g1', 'u1', ['role-invc']);
+    const { member, removed } = memberWith(['role-invc'], [], null);
+    await reconcileMember(member, { ...EMPTY_SETTINGS, axes: { inVc: { enabled: true, roleId: 'role-invc' } } } as never, FULL_SCOPE);
+    expect(removed).toEqual([['role-invc']]);
+  });
+
+  test('ACTIVITY: an empty activities array removes nothing — it may be hidden, not absent', async () => {
+    const { reconcileMember } = await import('../src/services/role-applier.js');
+    const { recordGrant, clearLedger } = await import('../src/services/grant-ledger.js');
+    clearLedger();
+    recordGrant('g1', 'u1', ['role-playing']);
+    const { member, removed } = memberWith(['role-playing'], [], null);
+    await reconcileMember(member, { ...EMPTY_SETTINGS, axes: { playing: { enabled: true, roleId: 'role-playing' } } } as never, FULL_SCOPE);
+    expect(removed).toEqual([]);
+  });
+
+  test('ACTIVITY: a visible non-match still removes — the member is sharing', async () => {
+    const { reconcileMember } = await import('../src/services/role-applier.js');
+    const { recordGrant, clearLedger } = await import('../src/services/grant-ledger.js');
+    clearLedger();
+    recordGrant('g1', 'u1', ['role-playing']);
+    // watching something: activities are visible, playing is positively false
+    const { member, removed } = memberWith(['role-playing'], [{ type: 3, name: 'YouTube' }], null);
+    await reconcileMember(member, { ...EMPTY_SETTINGS, axes: { playing: { enabled: true, roleId: 'role-playing' } } } as never, FULL_SCOPE);
+    expect(removed).toEqual([['role-playing']]);
   });
 });

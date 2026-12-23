@@ -119,7 +119,9 @@ describe('applying a delta', () => {
     let s = base();
     s = setAxisRole(s, 'playing', 'r1');
     const { member, calls } = fakeMember(['r1']);
-    member.presence = { activities: [] };            // no longer playing
+    // ACTIVITY IS VISIBLE and the member is positively not playing: watching something else. An EMPTY
+    // activities array would be indistinguishable from Activity Sharing hiding it, and would remove nothing.
+    member.presence = { activities: [{ type: 3, name: 'YouTube' }] };
     await reconcileMember(member, s);
     expect(calls.remove).toEqual([['r1']]);
   });

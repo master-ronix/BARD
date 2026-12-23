@@ -15,6 +15,7 @@ import {
   recordRemoval,
 } from './grant-ledger.js';
 import { FULL_SCOPE, desiredRolesFor, managedRolesFor, type AxisScope, type LiveState } from '../station/reconcile.js';
+import { AXES } from '../station/axes.js';
 import type { BardSettings } from '../station/settings.js';
 
 /** Discord's activity types, as the gateway sends them. */
@@ -142,6 +143,32 @@ export async function reconcileMember(
    */
   if (settings.vanity.roleId !== undefined && live.customStatus.trim() === '') {
     managed.delete(settings.vanity.roleId);
+  }
+
+  /**
+   * AN ACTIVITY ROLE IS GRANTED ON EVIDENCE AND NEVER REMOVED ON SILENCE.
+   *
+   * Activity Sharing is a separate setting from Profile Privacy and it can hide Playing, Streaming, Listening
+   * and Watching. Discord's own FAQ: users in the teen age group START with `Friends & Small Servers`, which
+   * means their activity is hidden from any guild over 200 members; the same applies to any adult who chooses
+   * it. Activity can also be hidden per-server, per-connection, and per-game.
+   *
+   * An empty `activities` array is therefore indistinguishable from a member who is simply not playing. BARD
+   * grants on positive evidence and stops removing on silence: the four activity roles are dropped from the
+   * managed set when nothing is visible.
+   *
+   * VOICE IS THE ONE AXIS WHERE ABSENCE IS CERTAIN. A voice state is delivered to every guild member without a
+   * privacy control, so leaving a channel really is leaving it, and the voice role is still removed.
+   */
+  const hiddenActivities = live.playing === false && live.watching === false && live.streaming === false && live.listening === false;
+  if (hiddenActivities) {
+    for (const [id, setting] of Object.entries(settings.axes)) {
+      const axis = AXES.find((a) => a.id === id);
+      if (axis?.kind === 'activity' && setting.roleId !== undefined) managed.delete(setting.roleId);
+    }
+    for (const setting of Object.values(settings.games)) {
+      if (setting.roleId !== undefined) managed.delete(setting.roleId);
+    }
   }
   const delta = diffRoles(desired, current, managed);
 
