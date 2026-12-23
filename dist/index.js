@@ -20807,7 +20807,7 @@ var bardEvents = [
 // src/manifest.generated.ts
 var manifest = {
   "name": "bard",
-  "version": "4.6.1",
+  "version": "4.6.2",
   "description": "Mirror a member's roles to their live presence, voice, games and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",
@@ -20864,9 +20864,7 @@ var manifest = {
     "guildMemberAdd",
     "guildMemberUpdate"
   ],
-  "repositories": [
-    "master-ronix/BARD"
-  ],
+  "repositories": [],
   "jobs": [],
   "tasks": [],
   "routes": [],
@@ -20897,6 +20895,9 @@ var manifest = {
   "eventsCatalog": [],
   "render": {
     "contract": "blocks"
+  },
+  "source": {
+    "repository": "master-ronix/BARD"
   }
 };
 var manifest_generated_default = manifest;
