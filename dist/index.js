@@ -20721,7 +20721,7 @@ function guildRemovalsInWindow(guildId, now) {
 // src/services/role-applier.ts
 var ACTIVITY = { PLAYING: 0, STREAMING: 1, LISTENING: 2, WATCHING: 3, CUSTOM: 4 };
 var budget = new RoleBudget(SYSTEM_CLOCK, { capacity: 20, refillPerSecond: 4 });
-function readLiveState(member, activitiesOverride) {
+function readLiveState(member, activitiesOverride, statusOverride) {
   const activities = activitiesOverride ?? member.presence?.activities ?? [];
   const custom2 = activities.find((a) => a.type === ACTIVITY.CUSTOM) ?? activities.find((a) => typeof a.state === "string" && a.state.trim() !== "");
   const playing = activities.find((a) => a.type === ACTIVITY.PLAYING);
@@ -20733,19 +20733,20 @@ function readLiveState(member, activitiesOverride) {
     streaming: activities.some((a) => a.type === ACTIVITY.STREAMING),
     listening: activities.some((a) => a.type === ACTIVITY.LISTENING),
     customStatus: custom2?.state ?? "",
+    ...presenceStatusOf(statusOverride ?? member.presence?.status) !== void 0 ? { presenceStatus: presenceStatusOf(statusOverride ?? member.presence?.status) } : {},
     ...playing !== void 0 ? { activityName: playing.name } : {}
   };
 }
-async function reconcileMember(member, settings, scope = FULL_SCOPE, activities) {
-  const live = readLiveState(member, activities);
+async function reconcileMember(member, settings, scope = FULL_SCOPE, activities, presenceStatus) {
+  const live = readLiveState(member, activities, presenceStatus);
   const desired = desiredRolesFor(live, settings);
   const current = [...member.roles.cache.values()].map((r) => ({ id: r.id }));
   const managed = managedRolesFor(settings, scope);
   if (settings.vanity.roleId !== void 0 && live.customStatus.trim() === "") {
     managed.delete(settings.vanity.roleId);
   }
-  const hiddenActivities = live.playing === false && live.watching === false && live.streaming === false && live.listening === false;
-  if (hiddenActivities) {
+  const present = live.presenceStatus !== void 0 && live.presenceStatus !== "offline";
+  if (!present) {
     for (const [id, setting] of Object.entries(settings.axes)) {
       const axis = AXES.find((a) => a.id === id);
       if (axis?.kind === "activity" && setting.roleId !== void 0) managed.delete(setting.roleId);
@@ -20809,9 +20810,12 @@ function describeRoleFailure(err, action, ids) {
   }
   return `cannot ${action} ${ids.join(", ")} \u2014 ${message}`;
 }
+function presenceStatusOf(value) {
+  return value === "online" || value === "idle" || value === "dnd" || value === "offline" ? value : void 0;
+}
 
 // src/events/bard.events.ts
-async function reconcile(member, scope, activities) {
+async function reconcile(member, scope, activities, presenceStatus) {
   if (member === null || member === void 0) return;
   const surface2 = configSurface();
   console.log(
@@ -20828,13 +20832,13 @@ async function reconcile(member, scope, activities) {
   console.log(
     `bard-vanity-decision member=${member.id} enabled=${String(settings.vanity.enabled)} role=${settings.vanity.roleId ?? "none"} keywords=${JSON.stringify(settings.vanity.keywords)} status=${JSON.stringify(readLiveState(member, activities).customStatus)} match=${String(
       statusAdvertisesServer(
-        readLiveState(member, activities).customStatus,
+        readLiveState(member, activities, presenceStatus).customStatus,
         settings.vanity.keywords
       )
     )}`
   );
   if (managedRolesFor(settings, scope).size === 0) return;
-  const outcome = await reconcileMember(member, settings, scope, activities);
+  const outcome = await reconcileMember(member, settings, scope, activities, presenceStatus);
   if (outcome.failed && outcome.error !== void 0) {
     throw new Error(outcome.error);
   }
@@ -20844,6 +20848,14 @@ var activitiesOf = (...candidates) => {
     if (candidate === null || typeof candidate !== "object") continue;
     const activities = candidate.activities;
     if (Array.isArray(activities)) return activities;
+  }
+  return void 0;
+};
+var statusOf = (...candidates) => {
+  for (const candidate of candidates) {
+    if (candidate === null || typeof candidate !== "object") continue;
+    const status = candidate.status;
+    if (typeof status === "string") return status;
   }
   return void 0;
 };
@@ -20864,7 +20876,12 @@ var bardEvents = [
     // The newest presence wins: `presenceUpdate` gives old and new, and the new is the truth.
     event: "presenceUpdate",
     handle: async (...args) => {
-      await reconcile(memberOf(args[1], args[0]), PRESENCE_SCOPE, activitiesOf(args[1], args[0]));
+      await reconcile(
+        memberOf(args[1], args[0]),
+        PRESENCE_SCOPE,
+        activitiesOf(args[1], args[0]),
+        statusOf(args[1], args[0])
+      );
     }
   },
   {
@@ -20892,7 +20909,7 @@ var bardEvents = [
 // src/manifest.generated.ts
 var manifest = {
   "name": "bard",
-  "version": "5.2.0",
+  "version": "5.3.0",
   "description": "Mirror a member's roles to their live presence, voice, games and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",

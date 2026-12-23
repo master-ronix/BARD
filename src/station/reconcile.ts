@@ -61,6 +61,14 @@ export interface LiveState {
   readonly customStatus: string;
   /** The name of the activity they are playing, when there is one. */
   readonly activityName?: string;
+  /**
+   * The member's PRESENCE STATUS — online, idle, dnd or offline.
+   *
+   * Separate from `activities`, and it is the difference between "not playing" and "not here". An offline
+   * member has no activities because they are disconnected, not because they stopped playing; treating that as
+   * evidence strips the role of everyone who closes Discord.
+   */
+  readonly presenceStatus?: 'online' | 'idle' | 'dnd' | 'offline';
 }
 
 export function toFacts(state: LiveState): PresenceFacts {

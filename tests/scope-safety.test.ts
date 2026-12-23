@@ -163,7 +163,7 @@ describe('BARD can only ever touch a role it owns', () => {
         remove: async (list: readonly string[]) => { removed.push([...list]); },
       },
       // activities are VISIBLE and only one is earned, so four are positively not held
-      presence: { activities: [{ type: 0, name: 'SomeGame' }] },
+      presence: { activities: [{ type: 0, name: 'SomeGame' }], status: 'online' },
     } as never;
     const s = { ...EMPTY_SETTINGS, axes: { inVc: { enabled: true, roleId: 'a' }, playing: { enabled: true, roleId: 'b' }, streaming: { enabled: true, roleId: 'c' }, watching: { enabled: true, roleId: 'd' }, listening: { enabled: true, roleId: 'e' } } } as never;
     const outcome = await reconcileMember(member, s, FULL_SCOPE);
@@ -305,7 +305,53 @@ describe('each axis is trusted as far as its data can be trusted', () => {
     recordGrant('g1', 'u1', ['role-playing']);
     // watching something: activities are visible, playing is positively false
     const { member, removed } = memberWith(['role-playing'], [{ type: 3, name: 'YouTube' }], null);
+    (member as { presence: { status?: string } }).presence.status = 'online';
     await reconcileMember(member, { ...EMPTY_SETTINGS, axes: { playing: { enabled: true, roleId: 'role-playing' } } } as never, FULL_SCOPE);
     expect(removed).toEqual([['role-playing']]);
+  });
+});
+
+describe('status and activities are different fields', () => {
+  const run = async (presence: { activities: unknown[]; status?: string }, held: string[]) => {
+    const { reconcileMember } = await import('../src/services/role-applier.js');
+    const { recordGrant, clearLedger } = await import('../src/services/grant-ledger.js');
+    clearLedger();
+    recordGrant('g1', 'u1', held);
+    const removed: string[][] = [];
+    const member = {
+      id: 'u1', user: { bot: false }, guild: { id: 'g1' },
+      roles: {
+        cache: new Map(held.map((id) => [id, { id }])),
+        add: async () => undefined,
+        remove: async (ids: readonly string[]) => { removed.push([...ids]); },
+      },
+      presence,
+    } as never;
+    await reconcileMember(
+      member,
+      { ...EMPTY_SETTINGS, axes: { playing: { enabled: true, roleId: 'role-playing' } } } as never,
+      FULL_SCOPE,
+    );
+    return removed;
+  };
+
+  test('OFFLINE: no activities because they are gone, not because they stopped playing', async () => {
+    expect(await run({ activities: [], status: 'offline' }, ['role-playing'])).toEqual([]);
+  });
+
+  test('UNKNOWN status: no evidence either way, so nothing is removed', async () => {
+    expect(await run({ activities: [] }, ['role-playing'])).toEqual([]);
+  });
+
+  test('ONLINE with nothing showing: present, so the playing role is removed', async () => {
+    expect(await run({ activities: [], status: 'online' }, ['role-playing'])).toEqual([
+      ['role-playing'],
+    ]);
+  });
+
+  test('IDLE counts as present', async () => {
+    expect(await run({ activities: [], status: 'idle' }, ['role-playing'])).toEqual([
+      ['role-playing'],
+    ]);
   });
 });

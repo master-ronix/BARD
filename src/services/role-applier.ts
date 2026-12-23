@@ -44,7 +44,7 @@ export interface MemberLike {
   /** The member's highest role position — the OTHER hierarchy that Discord enforces. */
   readonly rolesHighest?: { readonly position?: number };
   readonly roles: RoleCollectionLike;
-  readonly presence?: { readonly activities: readonly ActivityLike[] } | null;
+  readonly presence?: { readonly activities: readonly ActivityLike[]; readonly status?: string } | null;
   readonly voice?: { readonly channelId: string | null } | null;
 }
 
@@ -68,6 +68,7 @@ export const budget = new RoleBudget(SYSTEM_CLOCK, { capacity: 20, refillPerSeco
 export function readLiveState(
   member: MemberLike,
   activitiesOverride?: readonly ActivityLike[],
+  statusOverride?: string | null,
 ): LiveState {
   const activities = activitiesOverride ?? member.presence?.activities ?? [];
   /**
@@ -90,6 +91,9 @@ export function readLiveState(
     streaming: activities.some((a) => a.type === ACTIVITY.STREAMING),
     listening: activities.some((a) => a.type === ACTIVITY.LISTENING),
     customStatus: custom?.state ?? '',
+    ...(presenceStatusOf(statusOverride ?? member.presence?.status) !== undefined
+      ? { presenceStatus: presenceStatusOf(statusOverride ?? member.presence?.status)! }
+      : {}),
     ...(playing !== undefined ? { activityName: playing.name } : {}),
   };
 }
@@ -121,8 +125,9 @@ export async function reconcileMember(
   settings: BardSettings,
   scope: AxisScope = FULL_SCOPE,
   activities?: readonly ActivityLike[],
+  presenceStatus?: string | null,
 ): Promise<ApplyOutcome> {
-  const live = readLiveState(member, activities);
+  const live = readLiveState(member, activities, presenceStatus);
   const desired = desiredRolesFor(live, settings);
   const current = [...member.roles.cache.values()].map((r) => ({ id: r.id }));
   // The scope is the safety rail: an event may only remove a role whose fact it actually carried.
@@ -160,8 +165,26 @@ export async function reconcileMember(
    * VOICE IS THE ONE AXIS WHERE ABSENCE IS CERTAIN. A voice state is delivered to every guild member without a
    * privacy control, so leaving a channel really is leaving it, and the voice role is still removed.
    */
-  const hiddenActivities = live.playing === false && live.watching === false && live.streaming === false && live.listening === false;
-  if (hiddenActivities) {
+  /**
+   * AN OFFLINE MEMBER'S EMPTY ACTIVITY IS NOT EVIDENCE.
+   *
+   * `status` and `activities` are different fields. A member who closes Discord has no activities because they
+   * are disconnected — not because they stopped playing — and stripping on that is how a role bot punishes
+   * people for logging off. Activity is only treated as absent when the member is demonstrably PRESENT with
+   * nothing showing.
+   */
+  /**
+   * UNKNOWN UNLESS THE MEMBER IS DEMONSTRABLY PRESENT.
+   *
+   * `status` absent or `offline` means BARD cannot see this member at all, so an empty activity list says
+   * nothing about whether they are playing. Present — online, idle or dnd — with nothing showing IS evidence:
+   * they are here, and Discord is showing BARD nothing.
+   *
+   * The residual risk is Activity Sharing, which can hide a present member's activity. That is stated in the
+   * commit and in the docs; the alternative is never removing an activity role at all.
+   */
+  const present = live.presenceStatus !== undefined && live.presenceStatus !== 'offline';
+  if (!present) {
     for (const [id, setting] of Object.entries(settings.axes)) {
       const axis = AXES.find((a) => a.id === id);
       if (axis?.kind === 'activity' && setting.roleId !== undefined) managed.delete(setting.roleId);
@@ -286,4 +309,11 @@ export function describeRoleFailure(err: unknown, action: 'add' | 'remove', ids:
     );
   }
   return `cannot ${action} ${ids.join(', ')} — ${message}`;
+}
+
+/** Only the four statuses Discord sends; anything else is treated as unknown. */
+function presenceStatusOf(value: unknown): 'online' | 'idle' | 'dnd' | 'offline' | undefined {
+  return value === 'online' || value === 'idle' || value === 'dnd' || value === 'offline'
+    ? value
+    : undefined;
 }

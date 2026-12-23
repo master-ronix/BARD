@@ -25,6 +25,7 @@ async function reconcile(
   member: MemberLike | null | undefined,
   scope: AxisScope,
   activities?: readonly ActivityLike[],
+  presenceStatus?: string,
 ): Promise<void> {
   if (member === null || member === undefined) return;
   const surface = configSurface();
@@ -56,13 +57,13 @@ async function reconcile(
       `status=${JSON.stringify(readLiveState(member, activities).customStatus)} ` +
       `match=${String(
         statusAdvertisesServer(
-          readLiveState(member, activities).customStatus,
+          readLiveState(member, activities, presenceStatus).customStatus,
           settings.vanity.keywords,
         ),
       )}`,
   );
   if (managedRolesFor(settings, scope).size === 0) return;
-  const outcome = await reconcileMember(member, settings, scope, activities);
+  const outcome = await reconcileMember(member, settings, scope, activities, presenceStatus);
   // A refused role edit is an ERROR, not a quiet no-op. Thrown here so the host records it as
   // `module-event-error` with the reason — the original handled `Forbidden` by name, and this is the
   // equivalent: the member's role could not be granted and the log says why.
@@ -105,6 +106,16 @@ const activitiesOf = (...candidates: readonly unknown[]): readonly ActivityLike[
   return undefined;
 };
 
+/** The presence STATUS the event carried — online, idle, dnd or offline. */
+const statusOf = (...candidates: readonly unknown[]): string | undefined => {
+  for (const candidate of candidates) {
+    if (candidate === null || typeof candidate !== 'object') continue;
+    const status = (candidate as { status?: unknown }).status;
+    if (typeof status === 'string') return status;
+  }
+  return undefined;
+};
+
 const memberOf = (...candidates: readonly unknown[]): MemberLike | undefined => {
   for (const candidate of candidates) {
     if (candidate === null || typeof candidate !== 'object') continue;
@@ -127,7 +138,12 @@ export const bardEvents: readonly ModuleEventHandler[] = [
     handle: async (...args) => {
       // A presence carries activities and a custom status. It carries NO voice state, so it may not
       // decide the voice role — doing that stripped the voice role from every member on every change.
-      await reconcile(memberOf(args[1], args[0]), PRESENCE_SCOPE, activitiesOf(args[1], args[0]));
+      await reconcile(
+        memberOf(args[1], args[0]),
+        PRESENCE_SCOPE,
+        activitiesOf(args[1], args[0]),
+        statusOf(args[1], args[0]),
+      );
     },
   },
   {
