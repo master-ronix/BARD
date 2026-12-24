@@ -20110,6 +20110,14 @@ function removeKeyword(settings, word) {
     vanity: { ...settings.vanity, keywords: settings.vanity.keywords.filter((k) => k !== word) }
   };
 }
+function vanityAxis(settings) {
+  const fromAxes = settings.axes["vanity"];
+  if (fromAxes?.roleId !== void 0) return fromAxes;
+  if (settings.vanity.roleId !== void 0) {
+    return { enabled: settings.vanity.enabled, roleId: settings.vanity.roleId };
+  }
+  return fromAxes;
+}
 
 // src/station/axes.ts
 var AXES = [
@@ -20197,7 +20205,7 @@ function vanityBlocks(settings, ctx) {
   const keywords = settings.vanity.keywords;
   const blocks2 = [
     text("**Vanity**"),
-    text(`:bard_vanity: ${roleOf(settings.vanity.roleId)} granted on a matching status`),
+    text(`:bard_vanity: ${roleOf(vanityAxis(settings)?.roleId)} granted on a matching status`),
     {
       kind: "section",
       content: `**${keywords.length}/${MAX_KEYWORDS}** keywords \xB7 up to ${MAX_KEYWORD_LENGTH} characters`,
@@ -20469,9 +20477,10 @@ function desiredRolesFor(state, settings) {
       if (setting?.enabled === true && setting.roleId !== void 0) desired.add(setting.roleId);
     }
   }
-  if (settings.vanity.enabled && settings.vanity.roleId !== void 0 && !state.isBot) {
+  const vanity = vanityAxis(settings);
+  if (vanity?.enabled === true && vanity.roleId !== void 0 && !state.isBot) {
     if (statusAdvertisesServer(state.customStatus, settings.vanity.keywords)) {
-      desired.add(settings.vanity.roleId);
+      desired.add(vanity.roleId);
     }
   }
   return desired;
@@ -20508,8 +20517,8 @@ function managedRolesFor(settings, scope = FULL_SCOPE) {
   for (const [id, setting] of Object.entries(settings.games)) {
     if (known.has(id) && setting.roleId !== void 0 && inScope(scope, "games")) managed.add(setting.roleId);
   }
-  if (settings.vanity.roleId !== void 0 && settings.vanity.keywords.length > 0 && inScope(scope, "vanity")) {
-    managed.add(settings.vanity.roleId);
+  if (vanityAxis(settings)?.roleId !== void 0 && settings.vanity.keywords.length > 0 && inScope(scope, "vanity")) {
+    managed.add(vanityAxis(settings).roleId);
   }
   return managed;
 }
@@ -20821,7 +20830,7 @@ async function reconcile(member, scope, activities, presenceStatus) {
     return;
   }
   console.log(
-    `bard-vanity-decision member=${member.id} enabled=${String(settings.vanity.enabled)} role=${settings.vanity.roleId ?? "none"} keywords=${JSON.stringify(settings.vanity.keywords)} status=${JSON.stringify(readLiveState(member, activities).customStatus)} match=${String(
+    `bard-vanity-decision member=${member.id} enabled=${String(vanityAxis(settings)?.enabled === true)} role=${vanityAxis(settings)?.roleId ?? "none"} keywords=${JSON.stringify(settings.vanity.keywords)} status=${JSON.stringify(readLiveState(member, activities).customStatus)} match=${String(
       statusAdvertisesServer(
         readLiveState(member, activities, presenceStatus).customStatus,
         settings.vanity.keywords
@@ -20900,7 +20909,7 @@ var bardEvents = [
 // src/manifest.generated.ts
 var manifest = {
   "name": "bard",
-  "version": "5.5.0",
+  "version": "5.6.0",
   "description": "Mirror a member's roles to their live presence, voice, games and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",

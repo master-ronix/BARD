@@ -4,7 +4,7 @@
  * Each reads the guild's settings and hands the member to the applier. They carry no rules of their own — the
  * decisions are pure functions, so a handler that looks wrong is a wiring bug rather than a logic bug.
  */
-import { parseSettings } from '../station/settings.js';
+import { vanityAxis, parseSettings } from '../station/settings.js';
 import {
   FULL_SCOPE,
   PRESENCE_SCOPE,
@@ -52,8 +52,8 @@ async function reconcile(
     return; // an unreadable config is not a reason to touch a member's roles
   }
   console.log(
-    `bard-vanity-decision member=${member.id} enabled=${String(settings.vanity.enabled)} ` +
-      `role=${settings.vanity.roleId ?? 'none'} keywords=${JSON.stringify(settings.vanity.keywords)} ` +
+    `bard-vanity-decision member=${member.id} enabled=${String(vanityAxis(settings)?.enabled === true)} ` +
+      `role=${vanityAxis(settings)?.roleId ?? 'none'} keywords=${JSON.stringify(settings.vanity.keywords)} ` +
       `status=${JSON.stringify(readLiveState(member, activities).customStatus)} ` +
       `match=${String(
         statusAdvertisesServer(

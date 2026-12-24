@@ -152,3 +152,24 @@ export function removeKeyword(settings: BardSettings, word: string): BardSetting
     vanity: { ...settings.vanity, keywords: settings.vanity.keywords.filter((k) => k !== word) },
   };
 }
+
+/**
+ * THE VANITY AXIS HAS TWO HOMES AND THEY DIVERGED.
+ *
+ * `/station vanity:@role` writes through `setAxisRole`, which stores it at `settings.axes.vanity` — and the
+ * station PANEL reads it from there, so the row showed "@The Dragons" and a green switch.
+ *
+ * The reconciler read `settings.vanity.roleId` — a separate top-level object that only ever held the keywords.
+ * So the panel said configured and the handler said `enabled=false role=none`, and the role was never granted.
+ *
+ * One accessor, used by both. `settings.axes.vanity` wins; the old top-level field is read only as a fallback
+ * so a config written before this fix still works.
+ */
+export function vanityAxis(settings: BardSettings): AxisSetting | undefined {
+  const fromAxes = settings.axes['vanity'];
+  if (fromAxes?.roleId !== undefined) return fromAxes;
+  if (settings.vanity.roleId !== undefined) {
+    return { enabled: settings.vanity.enabled, roleId: settings.vanity.roleId };
+  }
+  return fromAxes;
+}

@@ -6,7 +6,7 @@
  * `component-invoker-mismatch`, which is why no button worked.
  */
 import { AXES, BOT_AXES, GAMES, type Axis } from './axes.js';
-import { MAX_KEYWORDS, MAX_KEYWORD_LENGTH, type BardSettings } from './settings.js';
+import { MAX_KEYWORDS, MAX_KEYWORD_LENGTH, vanityAxis, type BardSettings } from './settings.js';
 
 export interface PageActionButton {
   readonly customId?: string;
@@ -177,7 +177,7 @@ export function vanityBlocks(settings: BardSettings, ctx: RenderCtx): RenderBloc
   const keywords = settings.vanity.keywords;
   const blocks: RenderBlock[] = [
     text('**Vanity**'),
-    text(`:bard_vanity: ${roleOf(settings.vanity.roleId)} granted on a matching status`),
+    text(`:bard_vanity: ${roleOf(vanityAxis(settings)?.roleId)} granted on a matching status`),
     {
       kind: 'section',
       content: `**${keywords.length}/${MAX_KEYWORDS}** keywords · up to ${MAX_KEYWORD_LENGTH} characters`,

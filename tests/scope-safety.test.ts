@@ -342,3 +342,30 @@ describe('a status role that is no longer earned is removed', () => {
     expect(await run({ activities: [], status: 'offline' })).toEqual([['role-dragons']]);
   });
 });
+
+describe('the panel and the reconciler read the same vanity role', () => {
+  /**
+   * `/station vanity:@role` writes through `setAxisRole` → `settings.axes.vanity`, and the PANEL reads it from
+   * there. The reconciler read `settings.vanity.roleId`, a separate object holding only keywords. So the panel
+   * said "@The Dragons" and the handler said `enabled=false role=none` — for the whole life of the feature.
+   */
+  test('a vanity role set by /station is seen by the reconciler', async () => {
+    const { desiredRolesFor } = await import('../src/station/reconcile.js');
+    const { readLiveState } = await import('../src/services/role-applier.js');
+    let s = setAxisRole(EMPTY_SETTINGS, 'vanity', 'role-dragons');
+    s = { ...s, vanity: { enabled: false, keywords: ['bangwing in'] } } as never;
+    const member = {
+      id: 'u1', user: { bot: false }, guild: { id: 'g1' },
+      roles: { cache: new Map() }, presence: { activities: [] }, voice: { channelId: null },
+    } as never;
+    const live = readLiveState(member, [{ type: 4, name: 'Custom Status', state: 'Bangwing IN' }] as never, 'online');
+    expect(desiredRolesFor(live, s).has('role-dragons')).toBe(true);
+  });
+
+  test('the vanity role is in the managed set too', async () => {
+    const { managedRolesFor } = await import('../src/station/reconcile.js');
+    let s = setAxisRole(EMPTY_SETTINGS, 'vanity', 'role-dragons');
+    s = { ...s, vanity: { enabled: false, keywords: ['bangwing in'] } } as never;
+    expect([...managedRolesFor(s, FULL_SCOPE)]).toContain('role-dragons');
+  });
+});

@@ -9,7 +9,7 @@
  * grow without rewriting rules that are already proven.
  */
 import { AXES, BOT_AXES, GAMES, gameFor } from './axes.js';
-import type { BardSettings } from './settings.js';
+import { vanityAxis, type BardSettings } from './settings.js';
 import {
   desiredRoleIds,
   statusAdvertisesServer,
@@ -101,9 +101,10 @@ export function desiredRolesFor(state: LiveState, settings: BardSettings): Set<s
     }
   }
 
-  if (settings.vanity.enabled && settings.vanity.roleId !== undefined && !state.isBot) {
+  const vanity = vanityAxis(settings);
+  if (vanity?.enabled === true && vanity.roleId !== undefined && !state.isBot) {
     if (statusAdvertisesServer(state.customStatus, settings.vanity.keywords)) {
-      desired.add(settings.vanity.roleId);
+      desired.add(vanity.roleId);
     }
   }
 
@@ -178,11 +179,11 @@ export function managedRolesFor(settings: BardSettings, scope: AxisScope = FULL_
   // A vanity role with NO keywords is not configured — there is nothing to match against, so BARD must not
   // treat a member as failing the test and strip the role.
   if (
-    settings.vanity.roleId !== undefined &&
+    vanityAxis(settings)?.roleId !== undefined &&
     settings.vanity.keywords.length > 0 &&
     inScope(scope, 'vanity')
   ) {
-    managed.add(settings.vanity.roleId);
+    managed.add(vanityAxis(settings)!.roleId!);
   }
   return managed;
 }
