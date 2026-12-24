@@ -20124,7 +20124,7 @@ var AXES = [
   { id: "vanity", label: "Vanity", emojiName: "bard_vanity", kind: "vanity", forBots: false }
 ];
 var BOT_AXES = [
-  { id: "inVc", label: "Bot in call", emojiName: "bard_voice", kind: "voice", forBots: true }
+  { id: "inVc", label: "Bot in call", emojiName: "bard_botcall", kind: "voice", forBots: true }
 ];
 var ROLE_AXES = AXES.filter((a) => a.kind !== "game");
 var GAMES = [
@@ -20846,7 +20846,7 @@ var bardEvents = [
 // src/manifest.generated.ts
 var manifest = {
   "name": "bard",
-  "version": "5.7.1",
+  "version": "5.7.2",
   "description": "Mirror a member's roles to their live presence, voice, games and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",
@@ -20857,6 +20857,7 @@ var manifest = {
     "iconAsset": "assets/icon.png",
     "accent": "#6B42E5",
     "icons": {
+      "bard_botcall": "assets/emoji/bard_botcall.png",
       "bard_delete": "assets/emoji/bard_delete.png",
       "bard_gaming": "assets/emoji/bard_gaming.png",
       "bard_list": "assets/emoji/bard_list.png",

@@ -38,7 +38,7 @@ export const AXES: readonly Axis[] = [
  * duplicated fields in `/station` for a distinction nobody has.
  */
 export const BOT_AXES: readonly Axis[] = [
-  { id: 'inVc', label: 'Bot in call', emojiName: 'bard_voice', kind: 'voice', forBots: true },
+  { id: 'inVc', label: 'Bot in call', emojiName: 'bard_botcall', kind: 'voice', forBots: true },
 ] as const;
 
 export function axisById(id: string): Axis | undefined {
