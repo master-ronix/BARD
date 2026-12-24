@@ -20079,11 +20079,6 @@ function setAxisRole(settings, id, roleId) {
   const next = roleId === void 0 ? { enabled: current.enabled } : { enabled: true, roleId };
   return { ...settings, axes: { ...settings.axes, [id]: next } };
 }
-function setGameRole(settings, gameId, roleId) {
-  const current = settings.games[gameId] ?? { enabled: false };
-  const next = roleId === void 0 ? { enabled: current.enabled } : { enabled: true, roleId };
-  return { ...settings, games: { ...settings.games, [gameId]: next } };
-}
 var MAX_KEYWORD_LENGTH = 40;
 var MAX_KEYWORDS = 25;
 function addKeyword(settings, raw) {
@@ -20135,11 +20130,6 @@ var ROLE_AXES = AXES.filter((a) => a.kind !== "game");
 var GAMES = [
   { id: "minecraft", label: "Minecraft", emojiName: "bard_minecraft", matches: ["minecraft"] }
 ];
-function gameFor(activityName) {
-  const needle = activityName.trim().toLowerCase();
-  if (needle === "") return void 0;
-  return GAMES.find((g) => g.matches.some((m) => needle === m || needle.includes(m)));
-}
 
 // src/station/blocks.ts
 var text = (content) => ({ kind: "text", content });
@@ -20181,38 +20171,33 @@ function stationBlocks(settings, ctx) {
   }
   return blocks2;
 }
-function gamingBlocks(settings, ctx) {
-  const blocks2 = [text("**Gaming**")];
-  for (const game of GAMES) {
-    const setting = settings.games[game.id];
-    blocks2.push({
-      kind: "section",
-      content: `:${game.emojiName}: **${game.label}** \xB7 ${roleOf(setting?.roleId)}`,
-      accessory: {
-        customId: `bard:game:${ctx.invokerId}:${game.id}`,
-        // A LABEL AS WELL AS THE ICON. An icon-only control renders as an empty rectangle whenever the
-        // emoji does not resolve, and a blank button is worse than a word. The icon still leads when the
-        // platform has it.
-        label: setting?.roleId === void 0 ? "Role" : "Change",
-        style: setting?.roleId === void 0 ? 2 : 3,
-        emojiName: game.emojiName
-      }
-    });
-  }
-  return blocks2;
+function gamingBlocks(_settings, _ctx) {
+  return [
+    text("**Gaming**"),
+    text(
+      "**Upcoming feature.** Per-game roles are not available yet \u2014 the work is paused, and nothing here assigns or removes a role.\n\n-# Your existing activity roles (Playing, Streaming, Watching, Listening) are unaffected and keep working."
+    )
+  ];
 }
 function vanityBlocks(settings, ctx) {
   const keywords = settings.vanity.keywords;
+  const role = vanityAxis(settings)?.roleId;
   const blocks2 = [
     text("**Vanity**"),
-    text(`:bard_vanity: ${roleOf(vanityAxis(settings)?.roleId)} granted on a matching status`),
     {
       kind: "section",
-      content: `**${keywords.length}/${MAX_KEYWORDS}** keywords \xB7 up to ${MAX_KEYWORD_LENGTH} characters`,
-      accessory: { customId: `bard:vanity:add:${ctx.invokerId}:`, label: "List", style: 1 }
+      content: `:bard_vanity: **Role** \xB7 ${roleOf(role)} \xB7 ${keywords.length}/${MAX_KEYWORDS} keywords`,
+      accessory: {
+        customId: `bard:vanity:add:${ctx.invokerId}:`,
+        style: 1,
+        emojiName: "bard_list"
+      }
     }
   ];
-  if (keywords.length === 0) blocks2.push(text("-# No keywords yet."));
+  if (keywords.length === 0) {
+    blocks2.push(text("-# No keywords yet \u2014 press the list to add one."));
+    return blocks2;
+  }
   for (const word of keywords) {
     blocks2.push({
       kind: "section",
@@ -20220,31 +20205,11 @@ function vanityBlocks(settings, ctx) {
       accessory: {
         customId: `bard:vanity:del:${ctx.invokerId}:${encodeURIComponent(word)}`,
         style: 4,
-        emoji: { name: "\u{1F5D1}\uFE0F" }
+        emojiName: "bard_delete"
       }
     });
   }
   return blocks2;
-}
-function roleSelectModal(customId, title, input2) {
-  return {
-    custom_id: customId,
-    title,
-    components: [
-      {
-        type: 18,
-        label: input2.label,
-        ...input2.description !== void 0 ? { description: input2.description } : {},
-        component: {
-          type: 6,
-          custom_id: input2.customId,
-          ...input2.placeholder !== void 0 ? { placeholder: input2.placeholder } : {},
-          max_values: 1,
-          ...input2.required !== void 0 ? { required: input2.required } : {}
-        }
-      }
-    ]
-  };
 }
 
 // src/station/writer.ts
@@ -20470,13 +20435,6 @@ function toFacts(state) {
 }
 function desiredRolesFor(state, settings) {
   const desired = desiredRoleIds(toFacts(state), toRoleMapping(settings));
-  if (state.activityName !== void 0) {
-    const game = gameFor(state.activityName);
-    if (game !== void 0) {
-      const setting = settings.games[game.id];
-      if (setting?.enabled === true && setting.roleId !== void 0) desired.add(setting.roleId);
-    }
-  }
   const vanity = vanityAxis(settings);
   if (vanity?.enabled === true && vanity.roleId !== void 0 && !state.isBot) {
     if (statusAdvertisesServer(state.customStatus, settings.vanity.keywords)) {
@@ -20508,14 +20466,12 @@ function managedRolesFor(settings, scope = FULL_SCOPE) {
   ]);
   const managed = /* @__PURE__ */ new Set();
   for (const [id, setting] of Object.entries(settings.axes)) {
+    if (id === "vanity") continue;
     if (known.has(id) && setting.roleId !== void 0 && inScope(scope, id)) managed.add(setting.roleId);
   }
   for (const [id, setting] of Object.entries(settings.botAxes)) {
     const key = `bot${id.charAt(0).toUpperCase()}${id.slice(1)}`;
     if (known.has(key) && setting.roleId !== void 0 && inScope(scope, key)) managed.add(setting.roleId);
-  }
-  for (const [id, setting] of Object.entries(settings.games)) {
-    if (known.has(id) && setting.roleId !== void 0 && inScope(scope, "games")) managed.add(setting.roleId);
   }
   if (vanityAxis(settings)?.roleId !== void 0 && settings.vanity.keywords.length > 0 && inScope(scope, "vanity")) {
     managed.add(vanityAxis(settings).roleId);
@@ -20555,18 +20511,8 @@ var bardComponents = [
     ack: "update",
     permissions: { rbac: "ADMIN" },
     deniedReason: "Per-game roles need Administrator.",
-    build: async (invocation) => {
-      const invoker = invocation.invokerId ?? invocation.params[0] ?? "";
-      const gameId = payload(invocation.params, 1);
-      const game = GAMES.find((g) => g.id === gameId);
-      if (gameId === void 0 || game === void 0) return { notice: "That game is not one BARD detects." };
-      return roleSelectModal(`bard:gamerole:${invoker}:${gameId}`, `Role for ${game.label}`, {
-        customId: "role",
-        label: `${game.label} role`,
-        description: "Granted while a member is playing this game.",
-        placeholder: "Choose a role",
-        required: true
-      });
+    build: async () => {
+      return { notice: "Per-game roles are an upcoming feature and are paused for now." };
     }
   },
   {
@@ -20574,17 +20520,8 @@ var bardComponents = [
     ack: "update",
     permissions: { rbac: "ADMIN" },
     deniedReason: "Per-game roles need Administrator.",
-    build: async (invocation) => {
-      const invoker = invocation.invokerId ?? invocation.params[0] ?? "";
-      const gameId = payload(invocation.params, 1);
-      const roleId = invocation.values?.[0];
-      const guildId = invocation.guildId ?? "";
-      if (gameId === void 0 || roleId === void 0) return { notice: "No role was picked." };
-      const next = setGameRole(await readSettings(guildId), gameId, roleId);
-      await write(guildId, next);
-      return {
-        notice: `${gameFor(gameId)?.label ?? gameId} now grants that role.`
-      };
+    build: async () => {
+      return { notice: "Per-game roles are an upcoming feature and are paused for now." };
     }
   },
   {
@@ -20909,7 +20846,7 @@ var bardEvents = [
 // src/manifest.generated.ts
 var manifest = {
   "name": "bard",
-  "version": "5.6.0",
+  "version": "5.7.0",
   "description": "Mirror a member's roles to their live presence, voice, games and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",
@@ -20920,16 +20857,18 @@ var manifest = {
     "iconAsset": "assets/icon.png",
     "accent": "#6B42E5",
     "icons": {
-      "bard_voice": "assets/emoji/bard_voice.png",
+      "bard_delete": "assets/emoji/bard_delete.png",
+      "bard_gaming": "assets/emoji/bard_gaming.png",
+      "bard_list": "assets/emoji/bard_list.png",
+      "bard_listening": "assets/emoji/bard_listening.png",
+      "bard_minecraft": "assets/emoji/bard_minecraft.png",
       "bard_playing": "assets/emoji/bard_playing.png",
       "bard_streaming": "assets/emoji/bard_streaming.png",
-      "bard_watching": "assets/emoji/bard_watching.png",
-      "bard_listening": "assets/emoji/bard_listening.png",
-      "bard_gaming": "assets/emoji/bard_gaming.png",
-      "bard_vanity": "assets/emoji/bard_vanity.png",
-      "bard_minecraft": "assets/emoji/bard_minecraft.png",
+      "bard_toggle_off": "assets/emoji/bard_toggle_off.png",
       "bard_toggle_on": "assets/emoji/bard_toggle_on.png",
-      "bard_toggle_off": "assets/emoji/bard_toggle_off.png"
+      "bard_vanity": "assets/emoji/bard_vanity.png",
+      "bard_voice": "assets/emoji/bard_voice.png",
+      "bard_watching": "assets/emoji/bard_watching.png"
     },
     "banner": "assets/banner.png"
   },

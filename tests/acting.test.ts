@@ -33,7 +33,8 @@ describe('what a member should hold', () => {
     let s = base();
     s = setGameRole(s, 'minecraft', 'mc1');
     s = { ...s, games: { minecraft: { enabled: true, roleId: 'mc1' } } };
-    expect(desiredRolesFor(state({ playing: true, activityName: 'Minecraft' }), s).has('mc1')).toBe(true);
+    // the work is suspended: no per-game role is desired, for any game
+    expect(desiredRolesFor(state({ playing: true, activityName: 'Minecraft' }), s).has('mc1')).toBe(false);
     expect(desiredRolesFor(state({ playing: true, activityName: 'Terraria' }), s).has('mc1')).toBe(false);
   });
 
@@ -53,12 +54,14 @@ describe('what a member should hold', () => {
   test('the managed set is every configured role, and nothing else', () => {
     let s = base();
     s = setAxisRole(s, 'playing', 'r1');
-    s = setGameRole(s, 'minecraft', 'mc1');
-    // a vanity role with keywords is managed; with NONE it is not configured at all
-    s = { ...s, vanity: { enabled: true, roleId: 'van1', keywords: ['nova'] } };
-    expect([...managedRolesFor(s)].sort()).toEqual(['mc1', 'r1', 'van1']);
-    const noKeywords = { ...s, vanity: { enabled: true, roleId: 'van1', keywords: [] } };
-    expect([...managedRolesFor(noKeywords)].sort()).toEqual(['mc1', 'r1']);
+    s = setGameRole(s, 'minecraft', 'mc1');          // GAMING SUSPENDED — not managed
+    // a vanity role is read from `axes.vanity`, which is where /station writes it
+    s = setAxisRole(s, 'vanity', 'van1');
+    s = { ...s, vanity: { enabled: true, keywords: ['nova'] } } as never;
+    expect([...managedRolesFor(s)].sort()).toEqual(['r1', 'van1']);
+    // and with NO keywords it is not configured at all
+    const noKeywords = { ...s, vanity: { enabled: true, keywords: [] } } as never;
+    expect([...managedRolesFor(noKeywords)].sort()).toEqual(['r1']);
   });
 });
 

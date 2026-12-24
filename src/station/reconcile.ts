@@ -93,14 +93,9 @@ export function toFacts(state: LiveState): PresenceFacts {
 export function desiredRolesFor(state: LiveState, settings: BardSettings): Set<string> {
   const desired = desiredRoleIds(toFacts(state), toRoleMapping(settings));
 
-  if (state.activityName !== undefined) {
-    const game = gameFor(state.activityName);
-    if (game !== undefined) {
-      const setting = settings.games[game.id];
-      if (setting?.enabled === true && setting.roleId !== undefined) desired.add(setting.roleId);
-    }
-  }
-
+  // GAMING IS SUSPENDED. A per-game role is not desired while the feature is paused, so none is granted —
+  // and, with the games removed from the managed set below, none is removed either. A paused feature changes
+  // nothing on anyone's profile.
   const vanity = vanityAxis(settings);
   if (vanity?.enabled === true && vanity.roleId !== undefined && !state.isBot) {
     if (statusAdvertisesServer(state.customStatus, settings.vanity.keywords)) {
@@ -167,15 +162,16 @@ export function managedRolesFor(settings: BardSettings, scope: AxisScope = FULL_
   ]);
   const managed = new Set<string>();
   for (const [id, setting] of Object.entries(settings.axes)) {
+    // `vanity` is handled by its own rule below, which also requires a keyword — without this it would slip
+    // through here and be managed with an empty keyword list.
+    if (id === 'vanity') continue;
     if (known.has(id) && setting.roleId !== undefined && inScope(scope, id)) managed.add(setting.roleId);
   }
   for (const [id, setting] of Object.entries(settings.botAxes)) {
     const key = `bot${id.charAt(0).toUpperCase()}${id.slice(1)}`;
     if (known.has(key) && setting.roleId !== undefined && inScope(scope, key)) managed.add(setting.roleId);
   }
-  for (const [id, setting] of Object.entries(settings.games)) {
-    if (known.has(id) && setting.roleId !== undefined && inScope(scope, 'games')) managed.add(setting.roleId);
-  }
+  // GAMING SUSPENDED — a per-game role is neither granted nor removed while the feature is paused.
   // A vanity role with NO keywords is not configured — there is nothing to match against, so BARD must not
   // treat a member as failing the test and strip the role.
   if (

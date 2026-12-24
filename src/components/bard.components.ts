@@ -73,20 +73,10 @@ export const bardComponents: readonly BardComponentHandler[] = [
     ack: 'update',
     permissions: { rbac: 'ADMIN' },
     deniedReason: 'Per-game roles need Administrator.',
-    build: async (invocation) => {
-      const invoker = invocation.invokerId ?? invocation.params[0] ?? '';
-      const gameId = payload(invocation.params, 1);
-      const game = GAMES.find((g) => g.id === gameId);
-      if (gameId === undefined || game === undefined) return { notice: 'That game is not one BARD detects.' };
-      // THE MODAL. The select belongs inside a Label; in an action row Discord refused the whole form, which
-      // is what made this look like modals cannot hold selects at all.
-      return roleSelectModal(`bard:gamerole:${invoker}:${gameId}`, `Role for ${game.label}`, {
-        customId: 'role',
-        label: `${game.label} role`,
-        description: 'Granted while a member is playing this game.',
-        placeholder: 'Choose a role',
-        required: true,
-      });
+    build: async () => {
+      // GAMING IS SUSPENDED. An older message may still carry this control; it answers with the notice rather
+      // than opening a picker for a feature that is paused.
+      return { notice: 'Per-game roles are an upcoming feature and are paused for now.' };
     },
   },
   {
@@ -94,17 +84,9 @@ export const bardComponents: readonly BardComponentHandler[] = [
     ack: 'update',
     permissions: { rbac: 'ADMIN' },
     deniedReason: 'Per-game roles need Administrator.',
-    build: async (invocation) => {
-      const invoker = invocation.invokerId ?? invocation.params[0] ?? '';
-      const gameId = payload(invocation.params, 1);
-      const roleId = invocation.values?.[0];
-      const guildId = invocation.guildId ?? '';
-      if (gameId === undefined || roleId === undefined) return { notice: 'No role was picked.' };
-      const next = setGameRole(await readSettings(guildId), gameId, roleId);
-      await write(guildId, next);
-      return {
-        notice: `${gameFor(gameId)?.label ?? gameId} now grants that role.`,
-      };
+    build: async () => {
+      // GAMING IS SUSPENDED. Nothing is saved and no role is touched while the feature is paused.
+      return { notice: 'Per-game roles are an upcoming feature and are paused for now.' };
     },
   },
   {

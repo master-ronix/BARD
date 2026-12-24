@@ -142,25 +142,25 @@ export function stationBlocks(settings: BardSettings, ctx: RenderCtx): RenderBlo
   return blocks;
 }
 
-export function gamingBlocks(settings: BardSettings, ctx: RenderCtx): RenderBlock[] {
-  const blocks: RenderBlock[] = [text('**Gaming**')];
-  for (const game of GAMES) {
-    const setting = settings.games[game.id];
-    blocks.push({
-      kind: 'section',
-      content: `:${game.emojiName}: **${game.label}** · ${roleOf(setting?.roleId)}`,
-      accessory: {
-        customId: `bard:game:${ctx.invokerId}:${game.id}`,
-        // A LABEL AS WELL AS THE ICON. An icon-only control renders as an empty rectangle whenever the
-        // emoji does not resolve, and a blank button is worse than a word. The icon still leads when the
-        // platform has it.
-        label: setting?.roleId === undefined ? 'Role' : 'Change',
-        style: setting?.roleId === undefined ? 2 : 3,
-        emojiName: game.emojiName,
-      },
-    });
-  }
-  return blocks;
+/**
+ * GAMING IS AN UPCOMING FEATURE.
+ *
+ * The work is suspended, so the surface says so rather than offering controls that half work: a Role button
+ * that opened a picker, and per-game roles that were granted from an activity name. A feature that is not ready
+ * should read as not ready, not as a broken one.
+ *
+ * No controls are emitted, so no customId is reachable — `bard:game:` and `bard:gamerole:` cannot be pressed.
+ * The stored per-game roles are left alone, not deleted: they are still the member's roles.
+ */
+export function gamingBlocks(_settings: BardSettings, _ctx: RenderCtx): RenderBlock[] {
+  return [
+    text('**Gaming**'),
+    text(
+      '**Upcoming feature.** Per-game roles are not available yet — the work is paused, and nothing here ' +
+        'assigns or removes a role.\n\n' +
+        '-# Your existing activity roles (Playing, Streaming, Watching, Listening) are unaffected and keep working.',
+    ),
+  ];
 }
 
 export function gameRolePicker(gameId: string, label: string, ctx: RenderCtx): RenderBlock {
@@ -175,16 +175,25 @@ export function gameRolePicker(gameId: string, label: string, ctx: RenderCtx): R
 
 export function vanityBlocks(settings: BardSettings, ctx: RenderCtx): RenderBlock[] {
   const keywords = settings.vanity.keywords;
+  const role = vanityAxis(settings)?.roleId;
+  // THE SAME ROW LANGUAGE AS THE STATION PANEL: one heading, then rows. A sentence under a heading, then a
+  // counter, then a hint, read as a different document beside the panel it sits next to.
   const blocks: RenderBlock[] = [
     text('**Vanity**'),
-    text(`:bard_vanity: ${roleOf(vanityAxis(settings)?.roleId)} granted on a matching status`),
     {
       kind: 'section',
-      content: `**${keywords.length}/${MAX_KEYWORDS}** keywords · up to ${MAX_KEYWORD_LENGTH} characters`,
-      accessory: { customId: `bard:vanity:add:${ctx.invokerId}:`, label: 'List', style: 1 },
+      content: `:bard_vanity: **Role** · ${roleOf(role)} · ${keywords.length}/${MAX_KEYWORDS} keywords`,
+      accessory: {
+        customId: `bard:vanity:add:${ctx.invokerId}:`,
+        style: 1,
+        emojiName: 'bard_list',
+      },
     },
   ];
-  if (keywords.length === 0) blocks.push(text('-# No keywords yet.'));
+  if (keywords.length === 0) {
+    blocks.push(text('-# No keywords yet — press the list to add one.'));
+    return blocks;
+  }
   for (const word of keywords) {
     blocks.push({
       kind: 'section',
@@ -192,7 +201,7 @@ export function vanityBlocks(settings: BardSettings, ctx: RenderCtx): RenderBloc
       accessory: {
         customId: `bard:vanity:del:${ctx.invokerId}:${encodeURIComponent(word)}`,
         style: 4,
-        emoji: { name: '🗑️' },
+        emojiName: 'bard_delete',
       },
     });
   }
