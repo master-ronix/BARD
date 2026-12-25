@@ -21,9 +21,18 @@ export interface BardSettings {
   readonly botAxes: Readonly<Record<string, AxisSetting>>;
   readonly vanity: VanitySetting;
   readonly games: Readonly<Record<string, AxisSetting>>;
+  /**
+   * WHETHER BARD MAY TAKE A ROLE AWAY AT ALL.
+   *
+   * OFF by default. Granting is safe — a wrong grant is a role a member can see and an admin can remove. Taking
+   * one away is not: it is invisible to the member, irreversible without the audit log, and it has already hit
+   * this server twice. So removal is a deliberate opt-in per guild, set with `/station removal:true`.
+   */
+  readonly removalEnabled: boolean;
 }
 
 export const EMPTY_SETTINGS: BardSettings = {
+  removalEnabled: false,
   axes: {},
   botAxes: {},
   vanity: { enabled: false, keywords: [] },
@@ -54,6 +63,7 @@ export function parseSettings(raw: Readonly<Record<string, unknown>>): BardSetti
     return out;
   };
   return {
+    removalEnabled: raw['removalEnabled'] === true,
     axes: pick(axesRaw),
     botAxes: pick(botRaw),
     vanity: { ...asAxis(vanityRaw), keywords },

@@ -62,7 +62,9 @@ async function reconcile(
         ),
       )}`,
   );
-  if (managedRolesFor(settings, scope).size === 0) return;
+  // NOT `managedRolesFor(...).size === 0`: that set is empty whenever removal is off, and this guard would
+  // then skip the GRANT too. reconcileMember already no-ops on an empty delta.
+
   const outcome = await reconcileMember(member, settings, scope, activities, presenceStatus);
   // A refused role edit is an ERROR, not a quiet no-op. Thrown here so the host records it as
   // `module-event-error` with the reason — the original handled `Forbidden` by name, and this is the

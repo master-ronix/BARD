@@ -113,7 +113,7 @@ describe('the activities the event carried are the ones read', () => {
     const { desiredRolesFor } = await import('../src/station/reconcile.js');
     const { setAxisRole, EMPTY_SETTINGS } = await import('../src/station/settings.js');
     const { readLiveState } = await import('../src/services/role-applier.js');
-    let s = setAxisRole(EMPTY_SETTINGS, 'vanity', 'role-dragons');
+    let s = setAxisRole({ ...EMPTY_SETTINGS, removalEnabled: true }, 'vanity', 'role-dragons');
     s = { ...s, vanity: { enabled: true, roleId: 'role-dragons', keywords: ['bangwing in'] } };
     const member = {
       id: 'u1', user: { bot: false }, guild: { id: 'g1' },

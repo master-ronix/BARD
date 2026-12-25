@@ -3,7 +3,7 @@ import { PRESENCE_SCOPE, desiredRolesFor, managedRolesFor, toRoleMapping } from 
 import { readLiveState, reconcileMember, type MemberLike } from '../src/services/role-applier.js';
 import { EMPTY_SETTINGS, setAxisRole, setGameRole, toggleAxis, type BardSettings } from '../src/station/settings.js';
 
-const base = (over: Partial<BardSettings> = {}): BardSettings => ({ ...EMPTY_SETTINGS, ...over });
+const base = (over: Partial<BardSettings> = {}): BardSettings => ({ ...EMPTY_SETTINGS, removalEnabled: true, removalEnabled: true, ...over });
 const state = (over: Record<string, unknown> = {}) => ({
   isBot: false, inVoice: false, playing: false, watching: false,
   streaming: false, listening: false, customStatus: '', ...over,
