@@ -6,6 +6,9 @@
  * the bundle carries no compile-time dependency on the client library's internals.
  */
 import { RoleBudget, SYSTEM_CLOCK } from './role-budget.js';
+
+/** The runtime provides it; the module's `lib` is ES-only, so it is declared rather than widening the build. */
+declare const console: { log: (...args: unknown[]) => void };
 import { diffRoles } from './role-reconciler.js';
 import {
   guildRemovalsInWindow,
@@ -197,6 +200,22 @@ export async function reconcileMember(
    */
   const guildId = member.guild.id;
   const removable = delta.remove.filter((id) => mayRemove(guildId, member.id, id));
+
+  /**
+   * A REMOVAL MUST LEAVE A RECORD OF WHY.
+   *
+   * The audit log says BARD removed four roles that were not BARD's, on a build where every guard below says
+   * that cannot happen. No log line names the decision, so the one thing that could settle it does not exist.
+   * This line is that record: what BARD thought it managed, what it wanted to remove, and what the ledger let
+   * through. If a removal ever happens again, this says which of the three was wrong.
+   */
+  if (delta.remove.length > 0) {
+    console.log(
+      `bard-removal member=${member.id} guild=${guildId} scope=${[...scope].join('|')} ` +
+        `managed=[${[...managed].join(',')}] desired=[${[...desired].join(',')}] ` +
+        `wanted=[${delta.remove.join(',')}] allowed=[${removable.join(',')}]`,
+    );
+  }
 
   const REMOVAL_LIMIT = 3;
   if (removable.length > REMOVAL_LIMIT) {

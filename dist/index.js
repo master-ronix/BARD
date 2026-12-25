@@ -20717,6 +20717,11 @@ async function reconcileMember(member, settings, scope = FULL_SCOPE, activities,
   }
   const guildId = member.guild.id;
   const removable = delta.remove.filter((id) => mayRemove(guildId, member.id, id));
+  if (delta.remove.length > 0) {
+    console.log(
+      `bard-removal member=${member.id} guild=${guildId} scope=${[...scope].join("|")} managed=[${[...managed].join(",")}] desired=[${[...desired].join(",")}] wanted=[${delta.remove.join(",")}] allowed=[${removable.join(",")}]`
+    );
+  }
   const REMOVAL_LIMIT = 3;
   if (removable.length > REMOVAL_LIMIT) {
     return {
@@ -20864,7 +20869,7 @@ var bardEvents = [
 // src/manifest.generated.ts
 var manifest = {
   "name": "bard",
-  "version": "5.8.0",
+  "version": "5.8.1",
   "description": "Mirror a member's roles to their live presence, voice, games and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",
