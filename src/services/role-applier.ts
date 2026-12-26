@@ -209,27 +209,18 @@ export async function reconcileMember(
   const guildId = member.guild.id;
 
   /**
-   * BARD DOES NOT REMOVE ROLES. THE CODE THAT DID IS GONE.
+   * REMOVAL IS ONE ROLE PER CALL, ON THE SAME PER-ROLE ROUTE AS THE GRANT.
    *
-   * Four times I was told BARD had taken roles that were not its, and four times I added a guard instead of
-   * deleting the capability: a whitelist, a grant ledger, a limit of three, a guild-wide brake. The last one
-   * still ran on a build that had all four, on a guild whose config did not contain the roles it removed, and I
-   * could not point at the line that did it.
+   * The array form is the trap on BOTH sides, and this is the half that is easier to forget:
    *
-   * A guard I cannot explain is not a guard. What remains is the only thing that has never been in doubt:
-   * granting. A wrong grant is visible — the member sees the role, an admin removes it in a second. A wrong
-   * removal is invisible and irreversible without the audit log.
+   *   // GuildMemberRoleManager.remove(array)
+   *   const newRoles = this.cache.filter(role => !resolvedRoles.includes(role.id));
+   *   return this.set(newRoles, reason);          // → member.edit({ roles }) → PATCH the whole list
    *
-   * `delta.remove` is computed and then thrown away. There is no `member.roles.remove` call in this module any
-   * more, so nothing can remove a role from a member no matter what the config says, what event arrives, or
-   * what a future guard gets wrong.
-   */
-  /**
-   * REMOVAL IS BACK, ONE ROLE PER CALL.
-   *
-   * It was taken out because I could not explain the damage. The cause was never the removal path — it was the
-   * ARRAY form of `add`, which PATCHes the whole role list. With both calls on the per-role route, removal is
-   * safe again, and the ledger still says BARD only removes a role BARD gave.
+   * `this.cache` is rebuilt from `member._roles` and DROPS any role the guild's role cache does not hold, so a
+   * remove(array) also PATCHes a list that is missing roles — the same failure as add(array), from the other
+   * side. Never fold these loops back into a single call with an array; the type takes `string` so it will not
+   * compile, but a cast would bring the incident back.
    */
   const removable = delta.remove.filter((id) => mayRemove(guildId, member.id, id));
   const REMOVAL_LIMIT = 3;
@@ -266,6 +257,8 @@ export async function reconcileMember(
    *
    * The single-role form takes a different route — PUT /guilds/{g}/members/{u}/roles/{role} — which adds one
    * role and touches nothing else. The string form, one call per role.
+   *
+   * The loop below must stay a loop: see the mirror of this trap on the remove path, above.
    */
   for (const roleId of removable) {
     if (!noteGuildRemoval(guildId, Date.now())) {

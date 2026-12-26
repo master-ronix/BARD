@@ -413,4 +413,46 @@ describe('the array form of roles.add is never used', () => {
     expect(src).not.toContain('roles.remove(delta.remove)');
     expect(src).not.toContain('roles.remove(removable)');
   });
+
+  /**
+   * THE INVARIANT THE SOURCE GREP CANNOT SEE.
+   *
+   * Both array forms end in `this.set(...)` → `member.edit({ roles })` → one PATCH carrying the WHOLE role
+   * list. A grep reads the source text; it cannot see an array built at runtime. This drives the real
+   * reconcile and asserts the full-list write is never made — whatever the arguments turn out to be.
+   */
+  test('member.edit is never called — the full-list PATCH cannot happen', async () => {
+    const { reconcileMember } = await import('../src/services/role-applier.js');
+    const { recordGrant, clearLedger } = await import('../src/services/grant-ledger.js');
+    clearLedger();
+    recordGrant('g1', 'u1', ['role-playing']);
+
+    const edits: unknown[] = [];
+    const calls: string[] = [];
+    const member = {
+      id: 'u1',
+      user: { bot: false },
+      guild: { id: 'g1' },
+      roles: {
+        cache: new Map([['role-playing', { id: 'role-playing' }]]),
+        add: async (arg: unknown) => { calls.push(`add:${typeof arg}:${String(arg)}`); },
+        remove: async (arg: unknown) => { calls.push(`remove:${typeof arg}:${String(arg)}`); },
+      },
+      // The full-list path: `roles.add(array)` and `roles.remove(array)` both end here.
+      edit: async (payload: unknown) => { edits.push(payload); },
+      presence: { activities: [{ type: 3, name: 'YouTube' }], status: 'online' },
+    } as never;
+    const s = {
+      ...EMPTY_SETTINGS,
+      axes: {
+        playing: { enabled: true, roleId: 'role-playing' },
+        watching: { enabled: true, roleId: 'role-watching' },
+      },
+    } as never;
+
+    await reconcileMember(member, s, PRESENCE_SCOPE);
+
+    expect(edits).toEqual([]);
+    expect(calls).toEqual(['remove:string:role-playing', 'add:string:role-watching']);
+  });
 });
