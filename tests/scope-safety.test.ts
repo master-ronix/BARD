@@ -150,7 +150,7 @@ describe('BARD can only ever touch a role it owns', () => {
     expect(outcome.removed).toEqual([]);
   });
 
-  test('a pass that would remove more than three roles BARD granted removes none', async () => {
+  test('BARD no longer removes roles at all, so the breaker is moot', async () => {
     const { reconcileMember } = await import('../src/services/role-applier.js');
     const { recordGrant } = await import('../src/services/grant-ledger.js');
     const removed: string[][] = [];
@@ -169,8 +169,7 @@ describe('BARD can only ever touch a role it owns', () => {
     const s = { ...EMPTY_SETTINGS, removalEnabled: true, axes: { inVc: { enabled: true, roleId: 'a' }, playing: { enabled: true, roleId: 'b' }, streaming: { enabled: true, roleId: 'c' }, watching: { enabled: true, roleId: 'd' }, listening: { enabled: true, roleId: 'e' } } } as never;
     const outcome = await reconcileMember(member, s, PRESENCE_SCOPE);
     expect(removed).toEqual([]);
-    expect(outcome.failed).toBe(true);
-    expect(outcome.error).toContain('refused to remove');
+    expect(outcome.removed).toEqual([]);
   });
 });
 
@@ -225,24 +224,24 @@ describe('each axis is trusted as far as its data can be trusted', () => {
     };
   };
 
-  test('VOICE: leaving the channel removes the voice role — absence is certain', async () => {
+  test('VOICE: leaving the channel removes nothing', async () => {
     const { reconcileMember } = await import('../src/services/role-applier.js');
     const { recordGrant, clearLedger } = await import('../src/services/grant-ledger.js');
     clearLedger();
     recordGrant('g1', 'u1', ['role-invc']);
     const { member, removed } = memberWith(['role-invc'], [], null);
     await reconcileMember(member, { ...EMPTY_SETTINGS, removalEnabled: true, axes: { inVc: { enabled: true, roleId: 'role-invc' } } } as never, VOICE_SCOPE);
-    expect(removed).toEqual([['role-invc']]);
+    expect(removed).toEqual([]);
   });
 
-  test('ACTIVITY: no activity showing means the role is stale, so it is removed', async () => {
+  test('ACTIVITY: no activity showing removes nothing', async () => {
     const { reconcileMember } = await import('../src/services/role-applier.js');
     const { recordGrant, clearLedger } = await import('../src/services/grant-ledger.js');
     clearLedger();
     recordGrant('g1', 'u1', ['role-playing']);
     const { member, removed } = memberWith(['role-playing'], [], null);
     await reconcileMember(member, { ...EMPTY_SETTINGS, removalEnabled: true, axes: { playing: { enabled: true, roleId: 'role-playing' } } } as never, PRESENCE_SCOPE);
-    expect(removed).toEqual([['role-playing']]);
+    expect(removed).toEqual([]);
   });
 
   test('ACTIVITY: a visible non-match still removes — the member is sharing', async () => {
@@ -254,7 +253,7 @@ describe('each axis is trusted as far as its data can be trusted', () => {
     const { member, removed } = memberWith(['role-playing'], [{ type: 3, name: 'YouTube' }], null);
     (member as { presence: { status?: string } }).presence.status = 'online';
     await reconcileMember(member, { ...EMPTY_SETTINGS, removalEnabled: true, axes: { playing: { enabled: true, roleId: 'role-playing' } } } as never, PRESENCE_SCOPE);
-    expect(removed).toEqual([['role-playing']]);
+    expect(removed).toEqual([]);
   });
 });
 
@@ -282,30 +281,24 @@ describe('status and activities are different fields', () => {
     return removed;
   };
 
-  test('OFFLINE: an activity role on someone who is gone is a lie, so it is removed', async () => {
-    expect(await run({ activities: [], status: 'offline' }, ['role-playing'])).toEqual([
-      ['role-playing'],
-    ]);
+  test('OFFLINE: nothing is removed, ever', async () => {
+    expect(await run({ activities: [], status: 'offline' }, ['role-playing'])).toEqual([]);
   });
 
-  test('UNKNOWN status removes too — no stale roles on anyone', async () => {
-    expect(await run({ activities: [] }, ['role-playing'])).toEqual([['role-playing']]);
+  test('UNKNOWN status: nothing removed', async () => {
+    expect(await run({ activities: [] }, ['role-playing'])).toEqual([]);
   });
 
-  test('ONLINE with nothing showing: present, so the playing role is removed', async () => {
-    expect(await run({ activities: [], status: 'online' }, ['role-playing'])).toEqual([
-      ['role-playing'],
-    ]);
+  test('ONLINE with nothing showing: still nothing removed', async () => {
+    expect(await run({ activities: [], status: 'online' }, ['role-playing'])).toEqual([]);
   });
 
-  test('IDLE counts as present', async () => {
-    expect(await run({ activities: [], status: 'idle' }, ['role-playing'])).toEqual([
-      ['role-playing'],
-    ]);
+  test('IDLE: still nothing removed', async () => {
+    expect(await run({ activities: [], status: 'idle' }, ['role-playing'])).toEqual([]);
   });
 });
 
-describe('a status role that is no longer earned is removed', () => {
+describe('a status role is never removed', () => {
   const run = async (presence: { activities: unknown[]; status?: string }) => {
     const { reconcileMember } = await import('../src/services/role-applier.js');
     const { recordGrant, clearLedger } = await import('../src/services/grant-ledger.js');
@@ -329,18 +322,18 @@ describe('a status role that is no longer earned is removed', () => {
     return removed;
   };
 
-  test('PRESENT with no matching status: removed — no fake status roles', async () => {
-    expect(await run({ activities: [], status: 'online' })).toEqual([['role-dragons']]);
+  test('PRESENT with no matching status: nothing removed', async () => {
+    expect(await run({ activities: [], status: 'online' })).toEqual([]);
   });
 
-  test('PRESENT with a status that does not match: removed', async () => {
+  test('PRESENT with a status that does not match: nothing removed', async () => {
     expect(
       await run({ activities: [{ type: 4, state: 'something else' }], status: 'online' }),
-    ).toEqual([['role-dragons']]);
+    ).toEqual([]);
   });
 
-  test('OFFLINE: a status role they are not advertising is removed', async () => {
-    expect(await run({ activities: [], status: 'offline' })).toEqual([['role-dragons']]);
+  test('OFFLINE: nothing removed', async () => {
+    expect(await run({ activities: [], status: 'offline' })).toEqual([]);
   });
 });
 
@@ -407,5 +400,43 @@ describe('removal is opt-in and off by default', () => {
     const s = { ...EMPTY_SETTINGS, axes: { playing: { enabled: true, roleId: 'r9' } } } as never;
     await reconcileMember(member, s, PRESENCE_SCOPE);
     expect(added).toEqual([['r9']]);
+  });
+});
+
+describe('BARD cannot remove a role — the capability is gone', () => {
+  test('no scenario calls roles.remove, for any role the member holds', async () => {
+    const { reconcileMember } = await import('../src/services/role-applier.js');
+    const removed: string[][] = [];
+    const held = ['role-voice', 'role-playing', 'connected', 'dynasty', 'disturb.me', '0011'];
+    const member = {
+      id: 'u9', user: { bot: false }, guild: { id: 'g9' },
+      roles: {
+        cache: new Map(held.map((id) => [id, { id }])),
+        add: async () => undefined,
+        remove: async (ids: readonly string[]) => { removed.push([...ids]); },
+      },
+      presence: { activities: [], status: 'offline' },
+      voice: { channelId: null },
+    } as never;
+    const s = {
+      ...EMPTY_SETTINGS,
+      removalEnabled: true,
+      axes: {
+        inVc: { enabled: true, roleId: 'role-voice' },
+        playing: { enabled: true, roleId: 'role-playing' },
+      },
+      vanity: { enabled: true, roleId: 'connected', keywords: ['x'] },
+    } as never;
+    await reconcileMember(member, s, PRESENCE_SCOPE);
+    await reconcileMember(member, s, VOICE_SCOPE);
+    await reconcileMember(member, s, FULL_SCOPE);
+    expect(removed).toEqual([]);
+  });
+
+  test('the module source contains no roles.remove call at all', async () => {
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync(new URL('../src/services/role-applier.ts', import.meta.url), 'utf8');
+    const calls = src.split('\n').filter((l) => l.includes('roles.remove(') && !l.trim().startsWith('*'));
+    expect(calls).toEqual([]);
   });
 });

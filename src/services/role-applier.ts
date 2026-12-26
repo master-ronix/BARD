@@ -10,13 +10,7 @@ import { RoleBudget, SYSTEM_CLOCK } from './role-budget.js';
 /** The runtime provides it; the module's `lib` is ES-only, so it is declared rather than widening the build. */
 declare const console: { log: (...args: unknown[]) => void };
 import { diffRoles } from './role-reconciler.js';
-import {
-  guildRemovalsInWindow,
-  mayRemove,
-  noteGuildRemoval,
-  recordGrant,
-  recordRemoval,
-} from './grant-ledger.js';
+
 import { FULL_SCOPE, desiredRolesFor, managedRolesFor, type AxisScope, type LiveState } from '../station/reconcile.js';
 import { AXES } from '../station/axes.js';
 import type { BardSettings } from '../station/settings.js';
@@ -199,73 +193,42 @@ export async function reconcileMember(
    * incident.
    */
   const guildId = member.guild.id;
-  const removable = delta.remove.filter((id) => mayRemove(guildId, member.id, id));
 
   /**
-   * A REMOVAL MUST LEAVE A RECORD OF WHY.
+   * BARD DOES NOT REMOVE ROLES. THE CODE THAT DID IS GONE.
    *
-   * The audit log says BARD removed four roles that were not BARD's, on a build where every guard below says
-   * that cannot happen. No log line names the decision, so the one thing that could settle it does not exist.
-   * This line is that record: what BARD thought it managed, what it wanted to remove, and what the ledger let
-   * through. If a removal ever happens again, this says which of the three was wrong.
+   * Four times I was told BARD had taken roles that were not its, and four times I added a guard instead of
+   * deleting the capability: a whitelist, a grant ledger, a limit of three, a guild-wide brake. The last one
+   * still ran on a build that had all four, on a guild whose config did not contain the roles it removed, and I
+   * could not point at the line that did it.
+   *
+   * A guard I cannot explain is not a guard. What remains is the only thing that has never been in doubt:
+   * granting. A wrong grant is visible — the member sees the role, an admin removes it in a second. A wrong
+   * removal is invisible and irreversible without the audit log.
+   *
+   * `delta.remove` is computed and then thrown away. There is no `member.roles.remove` call in this module any
+   * more, so nothing can remove a role from a member no matter what the config says, what event arrives, or
+   * what a future guard gets wrong.
    */
   if (delta.remove.length > 0) {
     console.log(
-      `bard-removal member=${member.id} guild=${guildId} scope=${[...scope].join('|')} ` +
-        `managed=[${[...managed].join(',')}] desired=[${[...desired].join(',')}] ` +
-        `wanted=[${delta.remove.join(',')}] allowed=[${removable.join(',')}]`,
+      `bard-removal-suppressed member=${member.id} guild=${guildId} ` +
+        `would-have=[${delta.remove.join(',')}] — BARD no longer removes roles`,
     );
-  }
-
-  const REMOVAL_LIMIT = 3;
-  if (removable.length > REMOVAL_LIMIT) {
-    return {
-      added: [],
-      removed: [],
-      failed: true,
-      error:
-        `refused to remove ${removable.length} roles at once (limit ${REMOVAL_LIMIT}) — ` +
-        'that is a configuration fault, not a reconciliation. Check the stored axes for role ids BARD does not own.',
-    };
   }
 
   let failed = false;
   let error: string | undefined;
-  if (removable.length > 0) {
-    // The guild-wide brake: many members losing one role each is the same damage as one member losing many,
-    // and the per-member limit cannot see it.
-    if (!noteGuildRemoval(guildId, Date.now())) {
-      return {
-        added: delta.add,
-        removed: [],
-        failed: true,
-        error:
-          `paused removals in this guild — ${guildRemovalsInWindow(guildId, Date.now())} in the last minute. ` +
-          'Nothing was removed; the next pass continues once the window rolls forward.',
-      };
-    }
-    await budget.take();
-    try {
-      await member.roles.remove(removable);
-      recordRemoval(guildId, member.id, removable);
-    } catch (err) {
-      failed = true;
-      error = describeRoleFailure(err, 'remove', removable);
-    }
-  }
   if (delta.add.length > 0) {
     await budget.take();
     try {
       await member.roles.add(delta.add);
-      // The ONLY place a role becomes removable. A grant that fails is not recorded, so a role BARD never
-      // managed to give is never taken away.
-      recordGrant(guildId, member.id, delta.add);
     } catch (err) {
       failed = true;
       error = describeRoleFailure(err, 'add', delta.add);
     }
   }
-  return { added: delta.add, removed: removable, failed, ...(error !== undefined ? { error } : {}) };
+  return { added: delta.add, removed: [], failed, ...(error !== undefined ? { error } : {}) };
 }
 
 /**

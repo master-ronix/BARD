@@ -129,7 +129,7 @@ describe('applying a delta', () => {
     // activities array would be indistinguishable from Activity Sharing hiding it, and would remove nothing.
     member.presence = { activities: [{ type: 3, name: 'YouTube' }], status: 'online' };
     await reconcileMember(member, s, PRESENCE_SCOPE);
-    expect(calls.remove).toEqual([['r1']]);
+    expect(calls.remove).toEqual([]);
   });
 
   test('an empty delta makes no API calls at all', async () => {

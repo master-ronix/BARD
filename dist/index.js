@@ -20647,42 +20647,6 @@ var RoleBudget = class {
   }
 };
 
-// src/services/grant-ledger.ts
-var ledger = /* @__PURE__ */ new Map();
-var keyOf = (guildId, memberId) => `${guildId}:${memberId}`;
-function recordGrant(guildId, memberId, roleIds) {
-  if (roleIds.length === 0) return;
-  const key = keyOf(guildId, memberId);
-  const held = ledger.get(key) ?? /* @__PURE__ */ new Set();
-  for (const id of roleIds) held.add(id);
-  ledger.set(key, held);
-}
-function mayRemove(guildId, memberId, roleId) {
-  return ledger.get(keyOf(guildId, memberId))?.has(roleId) === true;
-}
-function recordRemoval(guildId, memberId, roleIds) {
-  const held = ledger.get(keyOf(guildId, memberId));
-  if (held === void 0) return;
-  for (const id of roleIds) held.delete(id);
-  if (held.size === 0) ledger.delete(keyOf(guildId, memberId));
-}
-var REMOVALS_PER_GUILD = 25;
-var WINDOW_MS = 6e4;
-var removals = /* @__PURE__ */ new Map();
-function noteGuildRemoval(guildId, now) {
-  const stamps = (removals.get(guildId) ?? []).filter((t) => now - t < WINDOW_MS);
-  if (stamps.length >= REMOVALS_PER_GUILD) {
-    removals.set(guildId, stamps);
-    return false;
-  }
-  stamps.push(now);
-  removals.set(guildId, stamps);
-  return true;
-}
-function guildRemovalsInWindow(guildId, now) {
-  return (removals.get(guildId) ?? []).filter((t) => now - t < WINDOW_MS).length;
-}
-
 // src/services/role-applier.ts
 var ACTIVITY = { PLAYING: 0, STREAMING: 1, LISTENING: 2, WATCHING: 3, CUSTOM: 4 };
 var budget = new RoleBudget(SYSTEM_CLOCK, { capacity: 20, refillPerSecond: 4 });
@@ -20716,52 +20680,23 @@ async function reconcileMember(member, settings, scope = FULL_SCOPE, activities,
     return { added: [], removed: [], failed: false };
   }
   const guildId = member.guild.id;
-  const removable = delta.remove.filter((id) => mayRemove(guildId, member.id, id));
   if (delta.remove.length > 0) {
     console.log(
-      `bard-removal member=${member.id} guild=${guildId} scope=${[...scope].join("|")} managed=[${[...managed].join(",")}] desired=[${[...desired].join(",")}] wanted=[${delta.remove.join(",")}] allowed=[${removable.join(",")}]`
+      `bard-removal-suppressed member=${member.id} guild=${guildId} would-have=[${delta.remove.join(",")}] \u2014 BARD no longer removes roles`
     );
-  }
-  const REMOVAL_LIMIT = 3;
-  if (removable.length > REMOVAL_LIMIT) {
-    return {
-      added: [],
-      removed: [],
-      failed: true,
-      error: `refused to remove ${removable.length} roles at once (limit ${REMOVAL_LIMIT}) \u2014 that is a configuration fault, not a reconciliation. Check the stored axes for role ids BARD does not own.`
-    };
   }
   let failed = false;
   let error62;
-  if (removable.length > 0) {
-    if (!noteGuildRemoval(guildId, Date.now())) {
-      return {
-        added: delta.add,
-        removed: [],
-        failed: true,
-        error: `paused removals in this guild \u2014 ${guildRemovalsInWindow(guildId, Date.now())} in the last minute. Nothing was removed; the next pass continues once the window rolls forward.`
-      };
-    }
-    await budget.take();
-    try {
-      await member.roles.remove(removable);
-      recordRemoval(guildId, member.id, removable);
-    } catch (err) {
-      failed = true;
-      error62 = describeRoleFailure(err, "remove", removable);
-    }
-  }
   if (delta.add.length > 0) {
     await budget.take();
     try {
       await member.roles.add(delta.add);
-      recordGrant(guildId, member.id, delta.add);
     } catch (err) {
       failed = true;
       error62 = describeRoleFailure(err, "add", delta.add);
     }
   }
-  return { added: delta.add, removed: removable, failed, ...error62 !== void 0 ? { error: error62 } : {} };
+  return { added: delta.add, removed: [], failed, ...error62 !== void 0 ? { error: error62 } : {} };
 }
 function describeRoleFailure(err, action, ids) {
   const message = err instanceof Error ? err.message : String(err);
@@ -20869,7 +20804,7 @@ var bardEvents = [
 // src/manifest.generated.ts
 var manifest = {
   "name": "bard",
-  "version": "5.8.1",
+  "version": "5.9.0",
   "description": "Mirror a member's roles to their live presence, voice, games and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",
