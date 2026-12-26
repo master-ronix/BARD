@@ -1,6 +1,6 @@
 {
   "name": "@quixotic_mnemonics/module-bard",
-  "version": "5.10.3",
+  "version": "5.10.4",
   "description": "Mirrors a member's roles to their live Discord presence, voice state and custom status.",
   "license": "MIT",
   "private": false,
@@ -9,13 +9,13 @@
     "dist",
     "assets",
     "locales",
-    "manifest.json"
+    "manifest.json",
+    "LICENSE"
   ],
   "engines": {
     "node": ">=22"
   },
   "main": "dist/index.js",
-  "types": "dist/index.d.ts",
   "scripts": {
     "build": "node scripts/gen-manifest.mjs && esbuild src/index.ts --bundle --format=esm --platform=node --target=node20 --outfile=dist/index.js --log-level=warning",
     "typecheck": "tsc -p tsconfig.json --noEmit",

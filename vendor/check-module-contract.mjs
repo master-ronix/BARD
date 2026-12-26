@@ -22,7 +22,7 @@
  * Exit 0 = the manifest may be published. Exit 1 = it may not, and every reason is printed.
  */
 import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 
 /** The reserved slugs, mirrored from `module-id.ts`. Kept in step by the guard that reads both. */
 const RESERVED = new Set([
@@ -183,6 +183,51 @@ for (const command of commands) {
 if (commands.length === 0) ok('commands: none declared — a module may be events or services only');
 else if (failures.every((f) => !f.startsWith('commands'))) {
   ok(`${commands.length} command(s), all uniquely named: ${[...seen].join(', ')}`);
+}
+
+// ── the packed layout ───────────────────────────────────────────────────────
+//
+// DOC-224. A manifest can satisfy every rule above and still produce an asset the deploy flow refuses, because
+// the refusal is about the TARBALL, not the manifest. `normaliseBundleLayout` in fetch-module-releases.mjs
+// bridges exactly one npm layout — `dist/index.js` becomes the root `index.js` — and accepts nothing else. A
+// module whose `main` is `dist/src/index.js` packs to `package/dist/src/index.js`, the normaliser looks for
+// `package/dist/index.js`, finds nothing, and the module is reported `missing` at boot: a layout fault reported
+// as an absence, in a log an author may never read.
+//
+// The three marketplace modules declared exactly that. This check exists so their repositories catch it before
+// a tag is cut, rather than at the deploy.
+{
+  const packagePath = join(dirname(path), 'package.json');
+  if (!existsSync(packagePath)) {
+    ok('packed layout: no package.json beside the manifest, so `main` cannot be checked here');
+  } else {
+    let pkg = null;
+    try {
+      pkg = JSON.parse(readFileSync(packagePath, 'utf8'));
+    } catch (err) {
+      bad(
+        'layout',
+        `package.json is not valid JSON: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+    if (pkg !== null) {
+      // Absent `main` is npm's default of `index.js` at the package root, which is already the layout the deploy
+      // flow reads. Only a DECLARED main can be wrong.
+      const main = typeof pkg.main === 'string' ? pkg.main.replace(/^\.\//, '') : undefined;
+      if (main === undefined) {
+        ok(
+          'packed layout: no `main` declared, so npm defaults to index.js at the root — the layout the deploy flow reads',
+        );
+      } else if (main === 'index.js' || main === 'dist/index.js') {
+        ok(`packed layout: \`main: ${main}\` is a layout the deploy flow can bridge`);
+      } else {
+        bad(
+          'layout',
+          `\`main: ${main}\` packs to package/${main}, and the deploy flow reads only package/manifest.json + package/index.js, bridging package/dist/index.js and nothing deeper — set "rootDir": "src" with "outDir": "dist" and main "dist/index.js", or copy dist/src/index.js to dist/index.js after the build`,
+        );
+      }
+    }
+  }
 }
 
 // ── the summary ─────────────────────────────────────────────────────────────
