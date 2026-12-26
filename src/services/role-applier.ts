@@ -6,6 +6,12 @@
  * the bundle carries no compile-time dependency on the client library's internals.
  */
 import { RoleBudget, SYSTEM_CLOCK } from './role-budget.js';
+import {
+  mayRemove,
+  noteGuildRemoval,
+  recordGrant,
+  recordRemoval,
+} from './grant-ledger.js';
 
 /** The runtime provides it; the module's `lib` is ES-only, so it is declared rather than widening the build. */
 declare const console: { log: (...args: unknown[]) => void };
@@ -26,8 +32,16 @@ export interface ActivityLike {
 
 export interface RoleCollectionLike {
   readonly cache: ReadonlyMap<string, { readonly id: string }>;
-  add(ids: readonly string[]): Promise<unknown>;
-  remove(ids: readonly string[]): Promise<unknown>;
+  /**
+   * ONE ROLE, NOT AN ARRAY.
+   *
+   * discord.js's array form rebuilds the member's whole role list from the guild cache and PATCHes it — a role
+   * the cache does not hold is dropped from the list and removed from the member. The string form takes the
+   * per-role route (PUT / DELETE .../roles/{role}) and touches nothing else. The type says so, so an array
+   * cannot be passed by accident again.
+   */
+  add(roleId: string): Promise<unknown>;
+  remove(roleId: string): Promise<unknown>;
 }
 
 export interface MemberLike {
@@ -210,25 +224,79 @@ export async function reconcileMember(
    * more, so nothing can remove a role from a member no matter what the config says, what event arrives, or
    * what a future guard gets wrong.
    */
-  if (delta.remove.length > 0) {
-    console.log(
-      `bard-removal-suppressed member=${member.id} guild=${guildId} ` +
-        `would-have=[${delta.remove.join(',')}] — BARD no longer removes roles`,
-    );
+  /**
+   * REMOVAL IS BACK, ONE ROLE PER CALL.
+   *
+   * It was taken out because I could not explain the damage. The cause was never the removal path — it was the
+   * ARRAY form of `add`, which PATCHes the whole role list. With both calls on the per-role route, removal is
+   * safe again, and the ledger still says BARD only removes a role BARD gave.
+   */
+  const removable = delta.remove.filter((id) => mayRemove(guildId, member.id, id));
+  const REMOVAL_LIMIT = 3;
+  if (removable.length > REMOVAL_LIMIT) {
+    return {
+      added: [],
+      removed: [],
+      failed: true,
+      error:
+        `refused to remove ${removable.length} roles at once (limit ${REMOVAL_LIMIT}) — ` +
+        'that is a configuration fault, not a reconciliation.',
+    };
   }
 
   let failed = false;
   let error: string | undefined;
-  if (delta.add.length > 0) {
+
+  /**
+   * ONE ROLE PER CALL. NEVER AN ARRAY.
+   *
+   * `member.roles.add(array)` does not add roles — discord.js rebuilds the member's WHOLE role list from
+   * `member.roles.cache` and PATCHes it (GuildMemberRoleManager.add → set → member.edit({roles})). And that
+   * cache drops any role the guild's role cache does not hold:
+   *
+   *   for (const roleId of this.member._roles) {
+   *     const role = this.guild.roles.cache.get(roleId);
+   *     if (role !== undefined) cache.set(roleId, role);   // ← not cached = not in the list
+   *   }
+   *
+   * So one missing role in the guild cache turns an ADD into a removal of every role that fell out of the
+   * list. That is what took `connected.`, `dynasty.`, `disturb.me` and `! 0011.` off a member: they were never
+   * in the managed set, never in the ledger, never counted by any limit — BARD never asked to remove them. The
+   * removal was a side effect of the add, in the same PATCH, in the same audit entry.
+   *
+   * The single-role form takes a different route — PUT /guilds/{g}/members/{u}/roles/{role} — which adds one
+   * role and touches nothing else. The string form, one call per role.
+   */
+  for (const roleId of removable) {
+    if (!noteGuildRemoval(guildId, Date.now())) {
+      return {
+        added: delta.add,
+        removed: [],
+        failed: true,
+        error: 'paused removals in this guild — 25 in the last minute. Nothing was removed.',
+      };
+    }
     await budget.take();
     try {
-      await member.roles.add(delta.add);
+      await member.roles.remove(roleId);
+      recordRemoval(guildId, member.id, [roleId]);
     } catch (err) {
       failed = true;
-      error = describeRoleFailure(err, 'add', delta.add);
+      error = describeRoleFailure(err, 'remove', [roleId]);
     }
   }
-  return { added: delta.add, removed: [], failed, ...(error !== undefined ? { error } : {}) };
+
+  for (const roleId of delta.add) {
+    await budget.take();
+    try {
+      await member.roles.add(roleId);
+      recordGrant(guildId, member.id, [roleId]);
+    } catch (err) {
+      failed = true;
+      error = describeRoleFailure(err, 'add', [roleId]);
+    }
+  }
+  return { added: delta.add, removed: removable, failed, ...(error !== undefined ? { error } : {}) };
 }
 
 /**

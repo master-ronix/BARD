@@ -50,8 +50,8 @@ const memberInVoice = (voiceChannelId: string | null) => ({
   guild: { id: 'g1' },
   roles: {
     cache: new Map<string, { id: string }>(),
-    add: async (ids: readonly string[]) => {
-      added.push([...ids]);
+    add: async (id: string) => {
+      added.push([id]);
     },
     remove: async () => undefined,
   },

@@ -20039,7 +20039,7 @@ function textInputModal(customId, title, input2) {
 
 // src/station/settings.ts
 var EMPTY_SETTINGS = {
-  removalEnabled: false,
+  removalEnabled: true,
   axes: {},
   botAxes: {},
   vanity: { enabled: false, keywords: [] },
@@ -20063,7 +20063,7 @@ function parseSettings(raw) {
     return out;
   };
   return {
-    removalEnabled: raw["removalEnabled"] === true,
+    removalEnabled: raw["removalEnabled"] !== false,
     axes: pick2(axesRaw),
     botAxes: pick2(botRaw),
     vanity: { ...asAxis(vanityRaw), keywords },
@@ -20647,6 +20647,39 @@ var RoleBudget = class {
   }
 };
 
+// src/services/grant-ledger.ts
+var ledger = /* @__PURE__ */ new Map();
+var keyOf = (guildId, memberId) => `${guildId}:${memberId}`;
+function recordGrant(guildId, memberId, roleIds) {
+  if (roleIds.length === 0) return;
+  const key = keyOf(guildId, memberId);
+  const held = ledger.get(key) ?? /* @__PURE__ */ new Set();
+  for (const id of roleIds) held.add(id);
+  ledger.set(key, held);
+}
+function mayRemove(guildId, memberId, roleId) {
+  return ledger.get(keyOf(guildId, memberId))?.has(roleId) === true;
+}
+function recordRemoval(guildId, memberId, roleIds) {
+  const held = ledger.get(keyOf(guildId, memberId));
+  if (held === void 0) return;
+  for (const id of roleIds) held.delete(id);
+  if (held.size === 0) ledger.delete(keyOf(guildId, memberId));
+}
+var REMOVALS_PER_GUILD = 25;
+var WINDOW_MS = 6e4;
+var removals = /* @__PURE__ */ new Map();
+function noteGuildRemoval(guildId, now) {
+  const stamps = (removals.get(guildId) ?? []).filter((t) => now - t < WINDOW_MS);
+  if (stamps.length >= REMOVALS_PER_GUILD) {
+    removals.set(guildId, stamps);
+    return false;
+  }
+  stamps.push(now);
+  removals.set(guildId, stamps);
+  return true;
+}
+
 // src/services/role-applier.ts
 var ACTIVITY = { PLAYING: 0, STREAMING: 1, LISTENING: 2, WATCHING: 3, CUSTOM: 4 };
 var budget = new RoleBudget(SYSTEM_CLOCK, { capacity: 20, refillPerSecond: 4 });
@@ -20680,23 +20713,47 @@ async function reconcileMember(member, settings, scope = FULL_SCOPE, activities,
     return { added: [], removed: [], failed: false };
   }
   const guildId = member.guild.id;
-  if (delta.remove.length > 0) {
-    console.log(
-      `bard-removal-suppressed member=${member.id} guild=${guildId} would-have=[${delta.remove.join(",")}] \u2014 BARD no longer removes roles`
-    );
+  const removable = delta.remove.filter((id) => mayRemove(guildId, member.id, id));
+  const REMOVAL_LIMIT = 3;
+  if (removable.length > REMOVAL_LIMIT) {
+    return {
+      added: [],
+      removed: [],
+      failed: true,
+      error: `refused to remove ${removable.length} roles at once (limit ${REMOVAL_LIMIT}) \u2014 that is a configuration fault, not a reconciliation.`
+    };
   }
   let failed = false;
   let error62;
-  if (delta.add.length > 0) {
+  for (const roleId of removable) {
+    if (!noteGuildRemoval(guildId, Date.now())) {
+      return {
+        added: delta.add,
+        removed: [],
+        failed: true,
+        error: "paused removals in this guild \u2014 25 in the last minute. Nothing was removed."
+      };
+    }
     await budget.take();
     try {
-      await member.roles.add(delta.add);
+      await member.roles.remove(roleId);
+      recordRemoval(guildId, member.id, [roleId]);
     } catch (err) {
       failed = true;
-      error62 = describeRoleFailure(err, "add", delta.add);
+      error62 = describeRoleFailure(err, "remove", [roleId]);
     }
   }
-  return { added: delta.add, removed: [], failed, ...error62 !== void 0 ? { error: error62 } : {} };
+  for (const roleId of delta.add) {
+    await budget.take();
+    try {
+      await member.roles.add(roleId);
+      recordGrant(guildId, member.id, [roleId]);
+    } catch (err) {
+      failed = true;
+      error62 = describeRoleFailure(err, "add", [roleId]);
+    }
+  }
+  return { added: delta.add, removed: removable, failed, ...error62 !== void 0 ? { error: error62 } : {} };
 }
 function describeRoleFailure(err, action, ids) {
   const message = err instanceof Error ? err.message : String(err);
@@ -20804,7 +20861,7 @@ var bardEvents = [
 // src/manifest.generated.ts
 var manifest = {
   "name": "bard",
-  "version": "5.9.0",
+  "version": "5.10.0",
   "description": "Mirror a member's roles to their live presence, voice, games and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",

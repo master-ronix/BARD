@@ -93,8 +93,8 @@ describe('applying a delta', () => {
       id: 'u1', user: { bot: false }, guild: { id: 'g1' },
       roles: {
         cache: new Map(held.map((id) => [id, { id }])),
-        add: async (ids) => { calls.add.push([...ids]); },
-        remove: async (ids) => { calls.remove.push([...ids]); },
+        add: async (id: string) => { calls.add.push([id]); },
+        remove: async (id: string) => { calls.remove.push([id]); },
       },
       presence: { activities: [{ type: 0, name: 'Minecraft' }] },
     };
@@ -129,7 +129,7 @@ describe('applying a delta', () => {
     // activities array would be indistinguishable from Activity Sharing hiding it, and would remove nothing.
     member.presence = { activities: [{ type: 3, name: 'YouTube' }], status: 'online' };
     await reconcileMember(member, s, PRESENCE_SCOPE);
-    expect(calls.remove).toEqual([]);
+    expect(calls.remove).toEqual([['r1']]);
   });
 
   test('an empty delta makes no API calls at all', async () => {

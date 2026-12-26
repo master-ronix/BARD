@@ -32,7 +32,7 @@ export interface BardSettings {
 }
 
 export const EMPTY_SETTINGS: BardSettings = {
-  removalEnabled: false,
+  removalEnabled: true,
   axes: {},
   botAxes: {},
   vanity: { enabled: false, keywords: [] },
@@ -63,7 +63,7 @@ export function parseSettings(raw: Readonly<Record<string, unknown>>): BardSetti
     return out;
   };
   return {
-    removalEnabled: raw['removalEnabled'] === true,
+    removalEnabled: raw['removalEnabled'] !== false,
     axes: pick(axesRaw),
     botAxes: pick(botRaw),
     vanity: { ...asAxis(vanityRaw), keywords },
