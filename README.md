@@ -43,16 +43,20 @@ silently doing nothing.
 
 ## Rules
 
-- Only **managed** roles are removed; a role granted by hand is never touched.
+- BARD removes only a role **BARD granted** — the grant ledger, not the configuration, is the source of truth.
+  At most three removals in one pass, and 25 a minute for the guild, then removal pauses by itself.
+- **One role per call, never an array.** `member.roles.add(array)` / `remove(array)` PATCH the member's whole
+  role list, rebuilt from the guild role cache — and every role that cache lacks is dropped. That is the
+  role-stripping incident; see `docs/RENDERER-AND-GRAMMAR.md` §6.
 - An **unmapped** axis is left alone, never stripped.
 - Status keywords match **whole words**, so a guild called "Nova" does not match "innovative".
 - A role **above the bot** is refused at store time rather than promised and lost at restore time.
 
 ## Verified
 
-- 49 tests: the axis catalogue, game detection, config parsing (including junk input), toggling, role
-  assignment, the keyword limits, the settings→mapping bridge, gateway payload reading, and the applier's
-  managed-role guard.
+- 118 tests: the axis catalogue, game detection, config parsing (including junk input), toggling, role
+  assignment, the keyword limits, the settings→mapping bridge, gateway payload reading, the per-role write
+  guard, and the role-cache drift report.
 - Typecheck against `@quixotic_mnemonics/swastik` under `strict`, `noUncheckedIndexedAccess` and
   `exactOptionalPropertyTypes`; `manifest.json` satisfies the module contract; the bundle loads with
   3 commands, 3 pages, 6 component handlers and 4 gateway handlers.
@@ -68,9 +72,13 @@ Four gateway handlers reconcile a member on the events that can change their sta
 | `guildMemberUpdate` | nickname or role edits, so a hand-granted managed role is re-evaluated |
 | `guildMemberAdd` | nothing else fires for a new member until they change state |
 
-Two rules keep this safe to run against every member: **only managed roles are removed**, so a role granted
-by hand is never touched, and **an empty delta makes no API calls**, so an idle guild costs nothing. Role
-edits pass through a token bucket (20 burst, 4/second) rather than a fixed sleep.
+Two rules keep this safe to run against every member: **BARD removes only what BARD granted** — the grant
+ledger, not the configuration — and **an empty delta makes no API calls**, so an idle guild costs nothing.
+Every role write is one role per call on the per-role route. Role edits pass through a token bucket
+(20 burst, 4/second) rather than a fixed sleep.
+
+A member holding a role the guild's role cache does not is reported once per guild as
+`bard-role-cache-drift` — that condition is what the array form turned into a removal.
 
 **Not verified:** no live guild was run. `readLiveState` is tested against gateway-shaped payloads and
 `reconcileMember` against a fake member, but the real Discord round trip — and the role edits themselves —

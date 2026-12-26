@@ -124,7 +124,11 @@ differs — that is the point of the two grammars.
 
 ## 6. The role-stripping incident
 
-**The most damaging defect in this module's history.** Members lost roles BARD had no business touching.
+**The most damaging defect in this module's history.** Members lost roles BARD had no business touching, for
+three weeks across the 2.x–5.x series. It had two causes, and the second one was under the first the whole
+time.
+
+### 6.1 The first cause — an event decided axes whose facts it did not carry (fixed 2026-12-15, v4.0.0)
 
 `presenceUpdate` delivers a member with **no voice state**. `voiceStateUpdate` delivers one with **no
 activities**. The reconciler ran every axis on every event, so:
@@ -138,8 +142,56 @@ looked like BARD removing their roles and later restoring them.
 **Fix:** an event declares the axes it can decide — `PRESENCE_SCOPE`, `VOICE_SCOPE`, `FULL_SCOPE` — and the
 managed set is filtered by that scope. A role can only be removed by an event that actually saw its fact.
 
-**Invariant, tested:** BARD only ever removes a role it manages. A hand-granted role is untouched in every
-scope.
+### 6.2 The second cause — the array form of `roles.add` / `roles.remove` (fixed 2026-12-26, v5.10.0)
+
+Every guard above was looking at `delta` — BARD's model of what the operation meant. The damage was in the wire
+format of the call. discord.js 14.27, `GuildMemberRoleManager`:
+
+```js
+// add(array)          newRoles = [...new Set(resolvedRoles.concat(...this.cache.keys()))];
+// remove(array)       newRoles = this.cache.filter(role => !resolvedRoles.includes(role.id));
+return this.set(newRoles, reason);        // set() → this.member.edit({ roles, reason }) → ONE PATCH, whole list
+
+// and this.cache is built by DROPPING what the guild cache lacks:
+for (const roleId of this.member._roles) {
+  const role = this.guild.roles.cache.get(roleId);
+  if (role !== undefined) cache.set(roleId, role);
+}
+```
+
+So `member.roles.add(['vibing.'])` did not add a role. It rebuilt the member's **entire** role list from the
+guild role cache and PATCHed it. Any role missing from that cache fell out of the list, and Discord removed it —
+`connected.`, `dynasty.`, `disturb.me`, `! 0011.`, none of which was ever in the managed set, the ledger, or
+any limit.
+
+**Why no guard could see it:** the roles were never in `delta.remove`. BARD never asked to remove them; the
+removal was a side effect of the ADD, in the same PATCH.
+
+**Fix:** one role per call, always the string form, which takes the per-role route
+(`PUT`/`DELETE /guilds/{g}/members/{u}/roles/{role}`) and touches nothing else. The `RoleCollectionLike` type
+takes `string`, not `string[]`, so an array cannot be passed by accident again.
+
+### 6.3 The audit-log signature
+
+A useful forensic rule, from the incident's own logs:
+
+> **One audit entry carrying both `01 Added a role` and `02 Removed some roles` = one PATCH = a full-list
+> replace.**
+
+When a removal shows up that you did not request, check whether it has its own entry or is a diff riding an
+add event. If it is the latter, suspect a collection-replacing library call before you suspect your own
+removal code. The per-role route issues separate PUT/DELETE calls and therefore separate entries — so "one
+entry, both halves" now points specifically at a collection-replacing call.
+
+**Invariant, tested:** BARD only ever removes a role BARD granted; every write is one role per call; a
+hand-granted role is untouched in every scope.
+
+### 6.4 The generalisable heuristic
+
+> For any library call that takes a collection and claims incremental semantics, **verify it is not
+> implemented as a full replace**. `add(array)` reading as "add these" while meaning "replace with these plus
+> the cached remainder" is exactly the shape of bug that lives below the abstraction line — and every guard
+> you add above it is structurally blind to it.
 
 ---
 
@@ -224,5 +276,6 @@ single guild.
 | Did the control answer? | `component-invoker-mismatch` · `module-component-prefix-refused` |
 | Did an icon upload? | `module-emoji-upload` · `module-emoji-upload-failed` |
 | Was the banner dropped? | `module-banner-skipped` · `banner-url-dropped` |
+| Is the guild role cache behind the gateway? | `bard-role-cache-drift` (once per guild, with the missing ids) |
 
 Postgres, Redis, build and HTTP logs have never answered a question about this module.

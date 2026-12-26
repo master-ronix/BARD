@@ -20630,6 +20630,32 @@ var RoleBudget = class {
   }
 };
 
+// src/services/role-cache-drift.ts
+var reported = /* @__PURE__ */ new Set();
+function roleCacheDrift(member) {
+  const held = member._roles;
+  const cache = member.guild?.roles?.cache;
+  if (!Array.isArray(held)) return void 0;
+  if (cache === void 0 || cache === null || typeof cache.has !== "function") return void 0;
+  const has = cache.has.bind(cache);
+  return held.filter((id) => typeof id === "string" && !has(id));
+}
+function reportRoleCacheDrift(member) {
+  let missing;
+  try {
+    missing = roleCacheDrift(member);
+  } catch {
+    return;
+  }
+  if (missing === void 0 || missing.length === 0) return;
+  const guildId = member.guild?.id ?? "";
+  if (reported.has(guildId)) return;
+  reported.add(guildId);
+  console.log(
+    `bard-role-cache-drift member=${member.id ?? "?"} guild=${guildId} missing=[${missing.join(",")}] \u2014 held by the member and absent from the guild role cache; a full-list role PATCH would drop them`
+  );
+}
+
 // src/services/grant-ledger.ts
 var ledger = /* @__PURE__ */ new Map();
 var keyOf = (guildId, memberId) => `${guildId}:${memberId}`;
@@ -20683,6 +20709,7 @@ function readLiveState(member, activitiesOverride, statusOverride) {
   };
 }
 async function reconcileMember(member, settings, scope = FULL_SCOPE, activities, presenceStatus) {
+  reportRoleCacheDrift(member);
   const live = readLiveState(member, activities, presenceStatus);
   const removalAllowed = scope !== FULL_SCOPE;
   const desired = desiredRolesFor(live, settings);
@@ -20844,7 +20871,7 @@ var bardEvents = [
 // src/manifest.generated.ts
 var manifest = {
   "name": "bard",
-  "version": "5.10.2",
+  "version": "5.10.3",
   "description": "Mirror a member's roles to their live presence, voice, games and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",

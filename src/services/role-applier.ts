@@ -6,6 +6,7 @@
  * the bundle carries no compile-time dependency on the client library's internals.
  */
 import { RoleBudget, SYSTEM_CLOCK } from './role-budget.js';
+import { reportRoleCacheDrift } from './role-cache-drift.js';
 import {
   mayRemove,
   noteGuildRemoval,
@@ -138,6 +139,9 @@ export async function reconcileMember(
   activities?: readonly ActivityLike[],
   presenceStatus?: string | null,
 ): Promise<ApplyOutcome> {
+  // A guild role cache that is behind the gateway is worth one line, not a repair: the per-role route below
+  // is immune to it, and anything else that iterates a member's roles is not. Reports once per guild.
+  reportRoleCacheDrift(member as unknown as Parameters<typeof reportRoleCacheDrift>[0]);
   const live = readLiveState(member, activities, presenceStatus);
   /**
    * A MEMBER UPDATE IS NOT A PRESENCE.
