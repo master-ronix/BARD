@@ -4,10 +4,7 @@ import { stationBlocks } from '../station/blocks.js';
 import { requireSurface } from '../station/writer.js';
 
 interface RoleInteraction {
-  readonly options: {
-    getRole(name: string): { readonly id: string } | null;
-    getBoolean?(name: string): boolean | null;
-  };
+  readonly options: { getRole(name: string): { readonly id: string } | null };
   /** The member who ran the command — every control's customId must carry them. */
   readonly user?: { readonly id: string };
   /**
@@ -51,12 +48,6 @@ export const stationCommand = defineCommand({
       type: 8,
       required: false,
     })),
-    {
-      name: 'removal',
-      description: 'Allow BARD to REMOVE a role it granted when the status no longer matches (off by default)',
-      type: 5,
-      required: false,
-    },
   ],
   execute: async (rawInteraction, context) => {
     const interaction = rawInteraction as unknown as RoleInteraction;
@@ -79,16 +70,8 @@ export const stationCommand = defineCommand({
       applied.push({ label: field.label, roleId: picked.id });
     }
 
-    // the removal switch: off unless the admin sets it
-    const removal = interaction.options.getBoolean?.('removal') ?? null;
-    let removalChanged = false;
-    if (removal !== null) {
-      next = { ...next, removalEnabled: removal };
-      removalChanged = true;
-    }
-
     // NOTHING FILLED — show the panel.
-    if (applied.length === 0 && !removalChanged) {
+    if (applied.length === 0) {
       return { page: 'station', data: context.data };
     }
 
@@ -102,11 +85,7 @@ export const stationCommand = defineCommand({
       page: 'station',
       data: {
         blocks: stationBlocks(next, { invokerId: interaction.user?.id ?? '' }),
-        lines: [
-          removalChanged
-            ? `Role removal is now ${removal === true ? 'ON' : 'OFF'}.`
-            : 'Configure BARD’s status roles.',
-        ],
+        lines: ['Configure BARD’s status roles.'],
       },
     };
   },

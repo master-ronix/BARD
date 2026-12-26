@@ -145,16 +145,6 @@ const inScope = (scope: AxisScope, id: string): boolean => scope.has('*') || sco
  */
 export function managedRolesFor(settings: BardSettings, scope: AxisScope = FULL_SCOPE): Set<string> {
   /**
-   * REMOVAL IS OPT-IN.
-   *
-   * With this off — the default — the managed set is empty, so no role is taken away whatever the configuration
-   * says and whatever event arrives. Granting is unaffected: `desiredRolesFor` does not consult this.
-   *
-   * A wrong grant is a role a member can see and an admin can remove. A wrong removal is invisible, and this
-   * server has already been hit twice. `/station removal:true` turns it on per guild.
-   */
-  if (settings.removalEnabled !== true) return new Set<string>();
-  /**
    * ONLY A KNOWN AXIS CAN BE MANAGED.
    *
    * This iterated every key in the stored object. Anything else that ended up under `axes` — a key written by an

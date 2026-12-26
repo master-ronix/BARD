@@ -20039,7 +20039,6 @@ function textInputModal(customId, title, input2) {
 
 // src/station/settings.ts
 var EMPTY_SETTINGS = {
-  removalEnabled: true,
   axes: {},
   botAxes: {},
   vanity: { enabled: false, keywords: [] },
@@ -20063,7 +20062,6 @@ function parseSettings(raw) {
     return out;
   };
   return {
-    removalEnabled: raw["removalEnabled"] !== false,
     axes: pick2(axesRaw),
     botAxes: pick2(botRaw),
     vanity: { ...asAxis(vanityRaw), keywords },
@@ -20263,13 +20261,7 @@ var stationCommand = defineCommand({
       description: `Role to grant when a member is ${f.label.toLowerCase()}`,
       type: 8,
       required: false
-    })),
-    {
-      name: "removal",
-      description: "Allow BARD to REMOVE a role it granted when the status no longer matches (off by default)",
-      type: 5,
-      required: false
-    }
+    }))
   ],
   execute: async (rawInteraction, context) => {
     const interaction = rawInteraction;
@@ -20289,13 +20281,7 @@ var stationCommand = defineCommand({
       }
       applied.push({ label: field.label, roleId: picked.id });
     }
-    const removal = interaction.options.getBoolean?.("removal") ?? null;
-    let removalChanged = false;
-    if (removal !== null) {
-      next = { ...next, removalEnabled: removal };
-      removalChanged = true;
-    }
-    if (applied.length === 0 && !removalChanged) {
+    if (applied.length === 0) {
       return { page: "station", data: context.data };
     }
     await surface2.write(guildId, next);
@@ -20303,9 +20289,7 @@ var stationCommand = defineCommand({
       page: "station",
       data: {
         blocks: stationBlocks(next, { invokerId: interaction.user?.id ?? "" }),
-        lines: [
-          removalChanged ? `Role removal is now ${removal === true ? "ON" : "OFF"}.` : "Configure BARD\u2019s status roles."
-        ]
+        lines: ["Configure BARD\u2019s status roles."]
       }
     };
   }
@@ -20476,7 +20460,6 @@ var VOICE_SCOPE = /* @__PURE__ */ new Set(["inVc", "botInVc"]);
 var axisIsLive = (setting) => setting?.enabled === true && setting?.roleId !== void 0;
 var inScope = (scope, id) => scope.has("*") || scope.has(id);
 function managedRolesFor(settings, scope = FULL_SCOPE) {
-  if (settings.removalEnabled !== true) return /* @__PURE__ */ new Set();
   const known = /* @__PURE__ */ new Set([
     ...AXES.map((axis) => axis.id),
     ...BOT_AXES.map((axis) => `bot${axis.id.charAt(0).toUpperCase()}${axis.id.slice(1)}`),
@@ -20861,7 +20844,7 @@ var bardEvents = [
 // src/manifest.generated.ts
 var manifest = {
   "name": "bard",
-  "version": "5.10.0",
+  "version": "5.10.1",
   "description": "Mirror a member's roles to their live presence, voice, games and custom status.",
   "tier": "marketplace",
   "devUsername": "master-ronix",

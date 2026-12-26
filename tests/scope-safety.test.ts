@@ -13,7 +13,7 @@ import { EMPTY_SETTINGS, setAxisRole, type BardSettings } from '../src/station/s
  * An event may only decide the axes whose facts it carries.
  */
 const settings = (): BardSettings => {
-  let s = setAxisRole({ ...EMPTY_SETTINGS, removalEnabled: true }, 'inVc', 'role-voice');
+  let s = setAxisRole(EMPTY_SETTINGS, 'inVc', 'role-voice');
   s = setAxisRole(s, 'playing', 'role-playing');
   s = setAxisRole(s, 'listening', 'role-listening');
   return s;
@@ -119,7 +119,6 @@ describe('BARD can only ever touch a role it owns', () => {
   test('a stored key that names no axis is ignored', () => {
     const corrupted = {
       ...EMPTY_SETTINGS,
-      removalEnabled: true,
       axes: {
         inVc: { enabled: true, roleId: 'role-invc' },
         artist: { enabled: true, roleId: 'role-artist' },
@@ -143,7 +142,7 @@ describe('BARD can only ever touch a role it owns', () => {
       },
       presence: { activities: [] },
     } as never;
-    const s = { ...EMPTY_SETTINGS, removalEnabled: true, axes: { inVc: { enabled: true, roleId: 'role-artist' }, playing: { enabled: true, roleId: 'role-level1' } } } as never;
+    const s = { ...EMPTY_SETTINGS, axes: { inVc: { enabled: true, roleId: 'role-artist' }, playing: { enabled: true, roleId: 'role-level1' } } } as never;
     const outcome = await reconcileMember(member, s, FULL_SCOPE);
     // configured, in the managed set, and NOT removed — because BARD did not give them
     expect(removed).toEqual([]);
@@ -166,7 +165,7 @@ describe('BARD can only ever touch a role it owns', () => {
       // nothing showing, so all four activity roles are stale
       presence: { activities: [], status: 'online' },
     } as never;
-    const s = { ...EMPTY_SETTINGS, removalEnabled: true, axes: { inVc: { enabled: true, roleId: 'a' }, playing: { enabled: true, roleId: 'b' }, streaming: { enabled: true, roleId: 'c' }, watching: { enabled: true, roleId: 'd' }, listening: { enabled: true, roleId: 'e' } } } as never;
+    const s = { ...EMPTY_SETTINGS, axes: { inVc: { enabled: true, roleId: 'a' }, playing: { enabled: true, roleId: 'b' }, streaming: { enabled: true, roleId: 'c' }, watching: { enabled: true, roleId: 'd' }, listening: { enabled: true, roleId: 'e' } } } as never;
     const outcome = await reconcileMember(member, s, PRESENCE_SCOPE);
     expect(removed).toEqual([]);
     expect(outcome.failed).toBe(true);
@@ -231,7 +230,7 @@ describe('each axis is trusted as far as its data can be trusted', () => {
     clearLedger();
     recordGrant('g1', 'u1', ['role-invc']);
     const { member, removed } = memberWith(['role-invc'], [], null);
-    await reconcileMember(member, { ...EMPTY_SETTINGS, removalEnabled: true, axes: { inVc: { enabled: true, roleId: 'role-invc' } } } as never, VOICE_SCOPE);
+    await reconcileMember(member, { ...EMPTY_SETTINGS, axes: { inVc: { enabled: true, roleId: 'role-invc' } } } as never, VOICE_SCOPE);
     expect(removed).toEqual([['role-invc']]);
   });
 
@@ -241,7 +240,7 @@ describe('each axis is trusted as far as its data can be trusted', () => {
     clearLedger();
     recordGrant('g1', 'u1', ['role-playing']);
     const { member, removed } = memberWith(['role-playing'], [], null);
-    await reconcileMember(member, { ...EMPTY_SETTINGS, removalEnabled: true, axes: { playing: { enabled: true, roleId: 'role-playing' } } } as never, PRESENCE_SCOPE);
+    await reconcileMember(member, { ...EMPTY_SETTINGS, axes: { playing: { enabled: true, roleId: 'role-playing' } } } as never, PRESENCE_SCOPE);
     expect(removed).toEqual([['role-playing']]);
   });
 
@@ -253,7 +252,7 @@ describe('each axis is trusted as far as its data can be trusted', () => {
     // watching something: activities are visible, playing is positively false
     const { member, removed } = memberWith(['role-playing'], [{ type: 3, name: 'YouTube' }], null);
     (member as { presence: { status?: string } }).presence.status = 'online';
-    await reconcileMember(member, { ...EMPTY_SETTINGS, removalEnabled: true, axes: { playing: { enabled: true, roleId: 'role-playing' } } } as never, PRESENCE_SCOPE);
+    await reconcileMember(member, { ...EMPTY_SETTINGS, axes: { playing: { enabled: true, roleId: 'role-playing' } } } as never, PRESENCE_SCOPE);
     expect(removed).toEqual([['role-playing']]);
   });
 });
@@ -276,7 +275,7 @@ describe('status and activities are different fields', () => {
     } as never;
     await reconcileMember(
       member,
-      { ...EMPTY_SETTINGS, removalEnabled: true, axes: { playing: { enabled: true, roleId: 'role-playing' } } } as never,
+      { ...EMPTY_SETTINGS, axes: { playing: { enabled: true, roleId: 'role-playing' } } } as never,
       PRESENCE_SCOPE,
     );
     return removed;
@@ -323,7 +322,7 @@ describe('a status role that is no longer earned is removed', () => {
     } as never;
     await reconcileMember(
       member,
-      { ...EMPTY_SETTINGS, removalEnabled: true, vanity: { enabled: true, roleId: 'role-dragons', keywords: ['bangwing in'] } } as never,
+      { ...EMPTY_SETTINGS, vanity: { enabled: true, roleId: 'role-dragons', keywords: ['bangwing in'] } } as never,
       PRESENCE_SCOPE,
     );
     return removed;
@@ -353,7 +352,7 @@ describe('the panel and the reconciler read the same vanity role', () => {
   test('a vanity role set by /station is seen by the reconciler', async () => {
     const { desiredRolesFor } = await import('../src/station/reconcile.js');
     const { readLiveState } = await import('../src/services/role-applier.js');
-    let s = setAxisRole({ ...EMPTY_SETTINGS, removalEnabled: true }, 'vanity', 'role-dragons');
+    let s = setAxisRole(EMPTY_SETTINGS, 'vanity', 'role-dragons');
     s = { ...s, vanity: { enabled: false, keywords: ['bangwing in'] } } as never;
     const member = {
       id: 'u1', user: { bot: false }, guild: { id: 'g1' },
@@ -365,48 +364,9 @@ describe('the panel and the reconciler read the same vanity role', () => {
 
   test('the vanity role is in the managed set too', async () => {
     const { managedRolesFor } = await import('../src/station/reconcile.js');
-    let s = setAxisRole({ ...EMPTY_SETTINGS, removalEnabled: true }, 'vanity', 'role-dragons');
+    let s = setAxisRole(EMPTY_SETTINGS, 'vanity', 'role-dragons');
     s = { ...s, vanity: { enabled: false, keywords: ['bangwing in'] } } as never;
     expect([...managedRolesFor(s, FULL_SCOPE)]).toContain('role-dragons');
-  });
-});
-
-describe('removal can be switched off per guild', () => {
-  test('with removal off, a role BARD granted is never taken away', async () => {
-    const { reconcileMember } = await import('../src/services/role-applier.js');
-    const { recordGrant, clearLedger } = await import('../src/services/grant-ledger.js');
-    clearLedger();
-    recordGrant('g1', 'u1', ['r1']);
-    const removed: string[][] = [];
-    const member = {
-      id: 'u1', user: { bot: false }, guild: { id: 'g1' },
-      roles: {
-        cache: new Map([['r1', { id: 'r1' }]]),
-        add: async () => undefined,
-        remove: async (id: string) => { removed.push([id]); },
-      },
-      presence: { activities: [], status: 'online' },
-    } as never;
-    const s = { ...EMPTY_SETTINGS, removalEnabled: false, axes: { playing: { enabled: true, roleId: 'r1' } } } as never;
-    await reconcileMember(member, s, PRESENCE_SCOPE);
-    expect(removed).toEqual([]);
-  });
-
-  test('with removal off, GRANTING still works', async () => {
-    const { reconcileMember } = await import('../src/services/role-applier.js');
-    const added: string[][] = [];
-    const member = {
-      id: 'u2', user: { bot: false }, guild: { id: 'g1' },
-      roles: {
-        cache: new Map(),
-        add: async (id: string) => { added.push([id]); },
-        remove: async () => undefined,
-      },
-      presence: { activities: [{ type: 0, name: 'SomeGame' }], status: 'online' },
-    } as never;
-    const s = { ...EMPTY_SETTINGS, axes: { playing: { enabled: true, roleId: 'r9' } } } as never;
-    await reconcileMember(member, s, PRESENCE_SCOPE);
-    expect(added).toEqual([['r9']]);
   });
 });
 
